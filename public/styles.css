@@ -99,6 +99,9 @@ body {
 .notfound h1 {
   margin: 0 0 16px; font-size: clamp(40px, 6.2vw, 56px); line-height: 1.04;
   font-weight: 600; letter-spacing: -0.025em;
+  /* The lines of the title share its words evenly, so the last one is never a
+     single word under a full line (a browser without it wraps as before). */
+  text-wrap: balance;
 }
 .generator-panel h2,
 .faq h2 {
@@ -378,6 +381,14 @@ body {
    long word may break), the lead is 16px, a section title 20px. */
 @media (max-width: 640px) {
   .layout { gap: 32px; }
+  /* A panel pads 16px on a phone, as a card of the family does: the longest
+     word of the title («по-настоящему», with a non-breaking hyphen) then fits
+     a 360px screen whole. */
+  .hero,
+  .analysis,
+  .generator-panel,
+  .faq,
+  .education { padding: 16px; }
   .hero h1,
   .notfound h1 { font-size: clamp(32px, 10.6vw, 40px); letter-spacing: -0.02em; overflow-wrap: break-word; }
   .hero header p,

@@ -50,6 +50,30 @@ describe('the footer year (public/i18n.js)', () => {
   });
 });
 
+describe('the page title keeps its words together', () => {
+  const NB_HYPHEN = '\u2011';
+  const NBSP = '\u00a0';
+
+  it('«по-настоящему» and "truly strong" do not break', () => {
+    assert.ok(locales.ru.page_title.includes(`по${NB_HYPHEN}настоящему`));
+    assert.ok(locales.en.page_title.includes(`truly${NBSP}strong`));
+  });
+
+  it('the static h1 is the Russian string, the hyphen written as an entity', async () => {
+    const h1 = /<h1 id="page-title" data-i18n="page_title">([^<]*)<\/h1>/.exec(await publicFile('index.html'))[1];
+    assert.ok(h1.includes('по&#8209;настоящему'));
+    assert.equal(h1.replaceAll('&#8209;', NB_HYPHEN), locales.ru.page_title);
+  });
+
+  it('no source file holds an invisible character raw', async () => {
+    // In the source they are escapes or entities, never the characters themselves:
+    // a raw no-break space or non-breaking hyphen looks like an ordinary one in a diff.
+    for (const name of ['index.html', '404.html', 'locales/ru.json', 'locales/en.json', 'i18n.js', 'app.js', 'styles.css']) {
+      assert.doesNotMatch(await publicFile(name), /[\u00a0\u2011\u2060]/, name);
+    }
+  });
+});
+
 describe('interface language pick (public/i18n.js)', () => {
   it('a saved choice wins over the browser language', () => {
     assert.equal(pickLang('ru', 'en-US'), 'ru');
