@@ -185,7 +185,7 @@ function generateBatch() {
     span.textContent = pw;
 
     const btn = document.createElement('button');
-    btn.className = 'btn-action batch-copy';
+    btn.className = 'v4-btn v4-btn--sm btn-action batch-copy';
     btn.textContent = t('btn_copy');
     btn.addEventListener('click', async () => {
       try {
@@ -196,7 +196,7 @@ function generateBatch() {
     });
 
     const useBtn = document.createElement('button');
-    useBtn.className = 'btn-action batch-use';
+    useBtn.className = 'v4-btn v4-btn--sm btn-action batch-use';
     useBtn.textContent = t('btn_analyze');
     useBtn.addEventListener('click', () => setPasswordAndAnalyze(pw));
 

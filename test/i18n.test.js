@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 
-import { pickLang, pathForLang } from '../public/i18n.js';
+import { pickLang, pathForLang, footerYear } from '../public/i18n.js';
 import { WORDLISTS, MNEMONIC_ACTIONS } from '../public/wordlists.js';
 import ruApi from '../src/i18n/ru.js';
 import enApi from '../src/i18n/en.js';
@@ -26,6 +26,53 @@ function leaves(value, path = '') {
   }
   return [];
 }
+
+describe('the footer year (public/i18n.js)', () => {
+  const line = 'morgunov.tech / good pass\u00a0· 2026\u00a0· ';
+
+  it('follows the clock forward and never goes back', () => {
+    assert.equal(footerYear(line, 2026), line);
+    assert.equal(footerYear(line, 2027), 'morgunov.tech / good pass\u00a0· 2027\u00a0· ');
+    assert.equal(footerYear(line, 2019), line, 'a clock set to the past keeps the written year');
+    assert.equal(footerYear(line, NaN), line);
+    assert.equal(footerYear('no year here', 2027), 'no year here');
+  });
+
+  it('finds the year the pages are written with', async () => {
+    // The text before the build mark: what setFooterYear() hands to footerYear().
+    for (const page of ['index.html', '404.html']) {
+      const html = await publicFile(page);
+      const text = /<footer class="v4-foot">\s*<span>([^<]*)</.exec(html)[1].replaceAll('&nbsp;', '\u00a0');
+      assert.match(text, /\b20\d\d\b/, page);
+      assert.notEqual(footerYear(text, 2999), text, page);
+      assert.ok(footerYear(text, 2999).includes('2999'), page);
+    }
+  });
+});
+
+describe('the page title keeps its words together', () => {
+  const NB_HYPHEN = '\u2011';
+  const NBSP = '\u00a0';
+
+  it('«по-настоящему» and "truly strong" do not break', () => {
+    assert.ok(locales.ru.page_title.includes(`по${NB_HYPHEN}настоящему`));
+    assert.ok(locales.en.page_title.includes(`truly${NBSP}strong`));
+  });
+
+  it('the static h1 is the Russian string, the hyphen written as an entity', async () => {
+    const h1 = /<h1 id="page-title" data-i18n="page_title">([^<]*)<\/h1>/.exec(await publicFile('index.html'))[1];
+    assert.ok(h1.includes('по&#8209;настоящему'));
+    assert.equal(h1.replaceAll('&#8209;', NB_HYPHEN), locales.ru.page_title);
+  });
+
+  it('no source file holds an invisible character raw', async () => {
+    // In the source they are escapes or entities, never the characters themselves:
+    // a raw no-break space or non-breaking hyphen looks like an ordinary one in a diff.
+    for (const name of ['index.html', '404.html', 'locales/ru.json', 'locales/en.json', 'i18n.js', 'app.js', 'styles.css']) {
+      assert.doesNotMatch(await publicFile(name), /[\u00a0\u2011\u2060]/, name);
+    }
+  });
+});
 
 describe('interface language pick (public/i18n.js)', () => {
   it('a saved choice wins over the browser language', () => {

@@ -201,7 +201,7 @@ function renderRecommendations(recs) {
     gain.textContent = t('rec_entropy_gain', { bits: rec.entropyGain });
 
     const useBtn = document.createElement('button');
-    useBtn.className = 'btn-action';
+    useBtn.className = 'v4-btn v4-btn--sm btn-action';
     useBtn.textContent = t('rec_try');
     useBtn.addEventListener('click', () => {
       input.value = rec.example;

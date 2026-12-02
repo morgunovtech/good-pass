@@ -450,11 +450,13 @@ describe('Pages static files', () => {
     // only). The design system names that file by the first eight hex digits of its SHA-1; when
     // the copy is updated, this is the number to change.
     const bytes = await readFile(new URL('../public/chrome.js', import.meta.url));
-    assert.equal(createHash('sha1').update(bytes).digest('hex').slice(0, 8), '57a9beca');
+    assert.equal(createHash('sha1').update(bytes).digest('hex').slice(0, 8), '1730f2ec');
   });
 
   // The footer is the family's, to the letter: name · year · the build mark (the version, a link
-  // to CHANGELOG.md on GitHub), then the privacy line, and nothing else.
+  // to CHANGELOG.md on GitHub), then the privacy line, and nothing else. Each «·» follows a
+  // no-break space, so a wrapped line never starts with one. The year is the fallback for a
+  // browser without scripts: i18n.js moves it with the visitor's clock (test/i18n.test.js).
   for (const page of ['index.html', '404.html']) {
     it(`${page}: the family footer with the build mark`, async () => {
       const html = await readFile(new URL(`../public/${page}`, import.meta.url), 'utf8');
@@ -462,13 +464,34 @@ describe('Pages static files', () => {
       const top = /^## (\d+\.\d+\.\d+) — /m.exec(await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8'))[1];
       assert.equal(version, top, 'package.json names the top entry of CHANGELOG.md');
       const foot = /<footer class="v4-foot">([\s\S]*?)<\/footer>/.exec(html)[1].replace(/\s+/g, ' ').trim();
-      assert.equal(foot, `<span>morgunov.tech / good pass · 2026 · <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v${version}</a></span> <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль не логируется и не хранится</span>`);
+      assert.equal(foot, `<span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v${version}</a></span> <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль не логируется и не хранится</span>`);
     });
   }
 
   it('styles.css keeps no chrome of its own', async () => {
     const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
     for (const own of [/^\.footer\b/m, /\.footer-controls/, /\.skip-nav/, /\.btn-primary/]) assert.doesNotMatch(css, own);
+  });
+
+  // The family's rules for a page's own stylesheet (ds/v1/USAGE.md in about-me-page,
+  // "Composition rules" and "Type, space and button states"): the sizes of the scale only,
+  // one caption style (sans caps), mono never caps, weight by role, no italics, square corners.
+  it('styles.css keeps to the family scale', async () => {
+    const css = (await readFile(new URL('../public/styles.css', import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+    const sizes = [...css.matchAll(/font-size:\s*([^;}]+)/g)].map((m) => m[1].trim());
+    const scale = ['13px', '14px', '16px', '18px', '20px', '24px', 'var(--v4-label-size)', 'clamp(40px, 6.2vw, 56px)', 'clamp(32px, 10.6vw, 40px)'];
+    for (const size of sizes) assert.ok(scale.includes(size), `font-size: ${size}`);
+    for (const weight of css.matchAll(/font-weight:\s*([^;}]+)/g)) assert.match(weight[1].trim(), /^(500|600|var\(--v4-label-weight\))$/);
+    for (const banned of [/font-style:\s*italic/, /border-radius/, /box-shadow/, /gradient\(/]) assert.doesNotMatch(css, banned);
+    for (const [rule] of css.matchAll(/[^{}]+\{[^{}]*\}/g)) {
+      if (/text-transform:\s*uppercase/.test(rule)) assert.doesNotMatch(rule, /--v4-mono/, rule.trim().split('{')[0]);
+    }
+    // The compact buttons are the layer's .v4-btn--sm, not a rule of this page.
+    assert.doesNotMatch(css, /min-height:\s*34px/);
+    const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+    for (const [tag] of html.matchAll(/<button[^>]*>/g)) {
+      if (!/class="v4-(menu-item|bar-btn|icon-btn)/.test(tag)) assert.match(tag, /class="v4-btn /, tag);
+    }
   });
 
   it('theme-init.js moves the theme saved before 1.5.0 to the family key', async () => {
