@@ -71,10 +71,10 @@
          hashes (see ds/v1/USAGE.md in about-me-page). Load order: fonts → tokens →
          base → components; components.css carries the family chrome (the bar, the
          language and theme menus, the buttons, the footer). -->
-    <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/fonts.css?v=64eea157" />
-    <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/tokens.css?v=5629caeb" />
-    <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/base.css?v=0e404315" />
-    <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/components.css?v=52192cae" />
+    <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/fonts.css?v=499be680" />
+    <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/tokens.css?v=50fa198d" />
+    <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/base.css?v=03b78c6e" />
+    <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/components.css?v=e3070e59" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body class="v4-page">
@@ -85,8 +85,8 @@
       <div class="history-header">
         <h2 data-i18n="history_title">История</h2>
         <div class="history-actions">
-          <button class="btn-icon" id="btn-clear-history" aria-label="Очистить историю" data-i18n-label="history_clear">&#x2715;</button>
-          <button class="btn-icon" id="btn-toggle-history" aria-label="Закрыть" data-i18n-label="aria_close">&#x2715;</button>
+          <button class="v4-btn v4-btn--sm btn-icon" id="btn-clear-history" aria-label="Очистить историю" data-i18n-label="history_clear">&#x2715;</button>
+          <button class="v4-btn v4-btn--sm btn-icon" id="btn-toggle-history" aria-label="Закрыть" data-i18n-label="aria_close">&#x2715;</button>
         </div>
       </div>
       <ul id="history-list" class="history-list"></ul>
@@ -125,9 +125,9 @@
     <main id="main" class="layout" aria-labelledby="page-title">
       <!-- Main tabs -->
       <nav class="main-tabs" aria-label="Режим работы" data-i18n-label="aria_mode">
-        <button class="main-tab active" data-main-tab="analyzer" data-i18n="tab_analyzer">Анализатор</button>
-        <button class="main-tab" data-main-tab="generator" data-i18n="tab_generator">Генератор</button>
-        <button class="btn-icon btn-history-toggle" id="btn-toggle-history-outer" aria-label="Открыть историю" data-i18n-label="aria_open_history">&#x23F3;</button>
+        <button class="v4-btn v4-btn--sm main-tab active" data-main-tab="analyzer" data-i18n="tab_analyzer">Анализатор</button>
+        <button class="v4-btn v4-btn--sm main-tab" data-main-tab="generator" data-i18n="tab_generator">Генератор</button>
+        <button class="v4-btn v4-btn--sm btn-icon btn-history-toggle" id="btn-toggle-history-outer" aria-label="Открыть историю" data-i18n-label="aria_open_history">&#x23F3;</button>
       </nav>
 
       <!-- ANALYZER PANEL -->
@@ -140,16 +140,16 @@
           <label for="password-input" data-i18n="label_password">Ваш пароль</label>
           <div class="input-wrapper">
             <input id="password-input" name="password" type="password" maxlength="128" placeholder="Например, Гроза-Моря#2045" data-i18n-placeholder="placeholder_password" autocomplete="new-password" />
-            <button type="button" class="toggle-visibility" id="toggle-visibility" aria-label="Показать пароль" aria-pressed="false" data-i18n="btn_show">Показать</button>
+            <button type="button" class="v4-btn v4-btn--sm toggle-visibility" id="toggle-visibility" aria-label="Показать пароль" aria-pressed="false" data-i18n="btn_show">Показать</button>
             <div class="inline-strength-bar" id="inline-bar"></div>
           </div>
           <div class="password-actions">
             <p id="strength-label" class="strength-label" role="status" aria-live="polite" data-i18n="status_empty">Введите пароль, чтобы начать.</p>
             <div class="action-buttons">
-              <button type="button" class="btn-action" id="generate-password" data-i18n="btn_generate">Сгенерировать</button>
-              <button type="button" class="btn-action" id="copy-password" aria-label="Скопировать пароль" data-i18n-label="aria_copy_password" hidden data-i18n="btn_copy">Копировать</button>
-              <button type="button" class="btn-action" id="btn-train" data-i18n="btn_train">Тренажёр</button>
-              <button type="button" class="btn-action" id="btn-export" data-i18n="btn_export">Экспорт PNG</button>
+              <button type="button" class="v4-btn v4-btn--sm btn-action" id="generate-password" data-i18n="btn_generate">Сгенерировать</button>
+              <button type="button" class="v4-btn v4-btn--sm btn-action" id="copy-password" aria-label="Скопировать пароль" data-i18n-label="aria_copy_password" hidden data-i18n="btn_copy">Копировать</button>
+              <button type="button" class="v4-btn v4-btn--sm btn-action" id="btn-train" data-i18n="btn_train">Тренажёр</button>
+              <button type="button" class="v4-btn v4-btn--sm btn-action" id="btn-export" data-i18n="btn_export">Экспорт PNG</button>
             </div>
           </div>
           <!-- Badges row -->
@@ -202,8 +202,8 @@
       <section id="panel-generator" class="generator-panel" hidden>
         <h2 data-i18n="tab_generator">Генератор</h2>
         <div class="gen-tabs">
-          <button class="gen-tab active" data-gen-tab="random" data-i18n="gen_tab_random">Случайный</button>
-          <button class="gen-tab" data-gen-tab="passphrase" data-i18n="gen_tab_passphrase">Запоминаемый</button>
+          <button class="v4-btn v4-btn--sm gen-tab active" data-gen-tab="random" data-i18n="gen_tab_random">Случайный</button>
+          <button class="v4-btn v4-btn--sm gen-tab" data-gen-tab="passphrase" data-i18n="gen_tab_passphrase">Запоминаемый</button>
         </div>
 
         <!-- Random mode -->
@@ -258,8 +258,8 @@
 
         <div class="gen-actions">
           <button class="v4-btn v4-btn-primary" id="btn-generate" data-i18n="btn_generate">Сгенерировать</button>
-          <button class="btn-action" id="btn-regenerate" data-i18n="btn_regenerate">Ещё раз</button>
-          <button class="btn-action" id="btn-batch" data-i18n="btn_batch">Ещё 5 паролей</button>
+          <button class="v4-btn v4-btn--sm btn-action" id="btn-regenerate" data-i18n="btn_regenerate">Ещё раз</button>
+          <button class="v4-btn v4-btn--sm btn-action" id="btn-batch" data-i18n="btn_batch">Ещё 5 паролей</button>
         </div>
         <ul id="batch-results" class="batch-results" hidden></ul>
       </section>
@@ -303,7 +303,7 @@
     </main>
 
     <footer class="v4-foot">
-      <span>morgunov.tech / good pass · 2026 · <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.5.2</a></span>
+      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.5.3</a></span>
       <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль не логируется и не хранится</span>
     </footer>
     </div>
@@ -313,13 +313,13 @@
       <div class="modal-content">
         <div class="modal-header">
           <h2 data-i18n="trainer_title">Тренажёр запоминания</h2>
-          <button class="btn-icon" id="trainer-close" aria-label="Закрыть" data-i18n-label="aria_close">&times;</button>
+          <button class="v4-btn v4-btn--sm btn-icon" id="trainer-close" aria-label="Закрыть" data-i18n-label="aria_close">&times;</button>
         </div>
         <p class="trainer-display" id="trainer-display"></p>
         <div id="trainer-chars" class="trainer-chars"></div>
         <input type="text" id="trainer-input" class="trainer-input" placeholder="Введите пароль по памяти" data-i18n-placeholder="trainer_placeholder" aria-label="Введите пароль по памяти" data-i18n-label="trainer_placeholder" autocomplete="off" />
         <p id="trainer-result" class="trainer-result"></p>
-        <button class="btn-action" id="trainer-reveal" data-i18n="trainer_reveal">Показать ответ</button>
+        <button class="v4-btn v4-btn--sm btn-action" id="trainer-reveal" data-i18n="trainer_reveal">Показать ответ</button>
       </div>
     </div>
 

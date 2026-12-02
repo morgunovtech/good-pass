@@ -67,7 +67,7 @@ function render() {
     info.append(pwSpan, meta);
 
     const btn = document.createElement('button');
-    btn.className = 'btn-action';
+    btn.className = 'v4-btn v4-btn--sm btn-action';
     btn.textContent = t('history_check');
     btn.addEventListener('click', () => {
       const input = document.getElementById('password-input');

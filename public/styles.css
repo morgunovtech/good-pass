@@ -1,8 +1,15 @@
 /* === Theme: morgunov.tech design system v1 ===
    Colours and fonts come from https://s.morgunov.tech/ds/v1/tokens.css
    (light by default, data-theme="dark", data-theme="auto" follows the OS).
-   DS rules apply here too: no border-radius, no shadows, no gradients,
-   no font-weight above 600. Only the strength scale is Good Pass's own. */
+   DS rules apply here too (ds/v1/USAGE.md in about-me-page, "Composition
+   rules" and "Type, space and button states"): no border-radius, no shadows,
+   no gradients, no italics, no font-weight above 600. Every size is a step of
+   the family scale — 12 caps caption · 13 mono data · 14 secondary · 16 text ·
+   18 lead and item title · 24 section title (20 on a phone) · the page title;
+   weight says the role (600 a title or a name, 500 something to press, 400
+   text); every gap is one of 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64. Mono is for
+   a password and its data, never caps. Only the strength scale is Good Pass's
+   own. */
 :root {
   --bg: var(--v4-bg);
   --card: var(--v4-paper);
@@ -52,10 +59,10 @@
    blocked by the CSP); keep it winning over the display of .badge, .gen-mode… */
 [hidden] { display: none !important; }
 
-/* The body is the family's (base.css, body.v4-page), so the bar, the menus and
-   the footer measure exactly as on s.morgunov.tech. The family shell
-   (.v4-root, up to 1280px) is this page's one column: 960px of content plus
-   the shell's side padding. The page's own blocks keep their reading size. */
+/* The body is the family's (base.css, body.v4-page: 16px / 1.6), so the bar,
+   the menus, the footer and the page's own text measure exactly as on
+   s.morgunov.tech. The family shell (.v4-root, up to 1280px) is this page's
+   one column: 960px of content plus the shell's side padding. */
 body {
   margin: 0;
   min-height: 100vh;
@@ -64,72 +71,93 @@ body {
   color: var(--text);
 }
 .v4-root { max-width: 1072px; }
-.layout, .notfound, .history-sidebar, .modal-overlay { font-size: 1rem; line-height: normal; letter-spacing: normal; }
 
 :focus-visible { outline: 2px solid var(--v4-orange); outline-offset: 2px; }
 
-/* Micro-labels: the DS uppercase tracked label (11px / 0.1em, mono). */
+/* Captions: the family's one caption style (the --v4-label-* tokens, as
+   .v4-h3 in components.css) — sans caps 12px / 0.08em / 500. The label over a
+   field or a figure, and the two kinds of tag (.badge, .rec-gain). */
 .password-form label,
 .gen-control label,
-.stat h2 {
-  font-family: var(--v4-mono);
+.stat h2,
+.badge,
+.rec-gain {
   font-size: var(--v4-label-size);
+  line-height: 1.4;
   letter-spacing: var(--v4-label-tracking);
   font-weight: var(--v4-label-weight);
   text-transform: uppercase;
-  color: var(--v4-dim);
+}
+.password-form label,
+.gen-control label,
+.stat h2 { color: var(--v4-muted); }
+
+/* Titles. The page title is the family's (.v4-h1 on s.morgunov.tech); a
+   section title is .v4-h2's 24px (20px on a phone); the title of a list, a
+   card, the history and the trainer is an item title, 18px. All 600. */
+.hero h1,
+.notfound h1 {
+  margin: 0 0 16px; font-size: clamp(40px, 6.2vw, 56px); line-height: 1.04;
+  font-weight: 600; letter-spacing: -0.025em;
+}
+.generator-panel h2,
+.faq h2 {
+  margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em;
+}
+.lists h2,
+.recommendations h2,
+.education-card h2,
+.history-header h2,
+.modal-header h2 {
+  margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600;
+}
+/* The lead under the page title: 18px (16px on a phone). */
+.hero header p,
+.notfound p { margin: 0; color: var(--muted); font-size: 18px; }
+
+/* The page's sections are panels on the paper ground. */
+.hero,
+.analysis,
+.generator-panel,
+.faq,
+.education {
+  background: var(--card); border: 1px solid var(--border); padding: 24px;
 }
 
 /* minmax(0, 1fr): a grid column is otherwise as wide as its widest child, and on a
    phone the page scrolled sideways (407px of content in a 375px window in 1.4.4). */
-.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; }
 
-/* === Buttons. The primary action is the family's .v4-btn (components.css).
-   The tabs and the compact buttons inside rows are the page's own: the family
-   has no small button yet. === */
-.main-tab, .gen-tab, .btn-action, .btn-icon, .toggle-visibility {
-  display: inline-flex; align-items: center; justify-content: center;
-  padding: 0.5rem 0.9rem; min-height: 34px;
-  font-family: inherit; font-size: 12px; font-weight: 500;
-  text-transform: uppercase; letter-spacing: 0.08em; text-decoration: none;
-  border: 1px solid var(--v4-line); background: transparent; color: var(--v4-fg);
-  cursor: pointer; white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-.main-tab:hover, .gen-tab:hover, .btn-action:hover, .btn-icon:hover, .toggle-visibility:hover,
-.btn-action:focus-visible, .toggle-visibility:focus-visible {
-  border-color: var(--v4-fg);
-}
-.main-tab.active, .gen-tab.active {
-  background: var(--v4-fg); color: var(--v4-on-fg); border-color: var(--v4-fg);
+/* === Buttons are the family's (components.css): .v4-btn for the primary
+   action, .v4-btn--sm for the tabs and the compact buttons inside rows (32px
+   on screen, 44px to a finger). The page adds one thing, the sign of the
+   selected tab: the ink fill. The selector carries .v4-btn so that it also
+   beats the layer's "hover paints nothing" rule on a touch screen, where the
+   tab just tapped keeps :hover. === */
+.v4-btn.main-tab.active, .v4-btn.gen-tab.active {
+  background: var(--v4-fg); color: var(--v4-bg);
 }
 /* === Main tabs === */
-.main-tabs { display: flex; gap: 0.5rem; align-items: center; }
+.main-tabs { display: flex; gap: 8px; align-items: center; }
 .btn-history-toggle { margin-left: auto; }
 
 /* === Hero / Analyzer === */
-.hero {
-  background: var(--card); border: 1px solid var(--border);
-  padding: clamp(1.5rem, 3vw, 2.5rem);
-}
-.hero h1 { margin-top: 0; font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.15; font-weight: 500; letter-spacing: -0.01em; }
-.hero p { color: var(--muted); font-size: 1.05rem; line-height: 1.7; }
-
-.password-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 2rem; }
+.password-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 32px; }
 
 .input-wrapper { position: relative; display: flex; flex-direction: column; }
 .password-form input[type="password"],
 .password-form input[type="text"] {
-  font-family: var(--v4-mono); font-size: 1.15rem;
+  font-family: var(--v4-mono); font-size: 18px;
   width: 100%; min-width: 0;
-  padding: 0.75rem 6rem 0.75rem 1rem;
+  /* The right padding keeps the text clear of the "Show" button. */
+  padding: 12px 112px 12px 16px;
   border: 1px solid var(--border); background: var(--input-bg); color: inherit;
   transition: border-color 0.15s ease;
 }
 .password-form input:focus { outline: none; border-color: var(--v4-orange); }
 .password-form input::placeholder { color: var(--placeholder); }
 
-.toggle-visibility { position: absolute; inset: 0.4rem 0.5rem auto auto; min-height: 30px; padding: 0.3rem 0.7rem; }
+.toggle-visibility { position: absolute; inset: 8px 8px auto auto; }
 
 /* Inline strength bar under input; app.js sets its width and colour. */
 .inline-strength-bar {
@@ -139,17 +167,15 @@ body {
 }
 
 .password-actions {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
 }
-.strength-label { margin: 0; color: var(--muted); font-size: 0.95rem; }
-.action-buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.strength-label { margin: 0; color: var(--muted); }
+.action-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* === Badges === */
-.badges-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.25rem; }
+.badges-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .badge {
-  display: inline-flex; align-items: center; padding: 0.3rem 0.6rem;
-  font-family: var(--v4-mono); font-size: var(--v4-label-xs-size);
-  letter-spacing: var(--v4-label-xs-tracking); text-transform: uppercase; font-weight: 500;
+  display: inline-flex; align-items: center; padding: 4px 8px;
   border: 1px solid currentColor; background: transparent; cursor: default;
 }
 .badge-checking, .badge-unavailable { color: var(--muted); }
@@ -160,8 +186,7 @@ body {
 
 /* === Analysis === */
 .analysis {
-  background: var(--card); border: 1px solid var(--border);
-  padding: clamp(1.5rem, 3vw, 2.5rem); display: grid; gap: 2rem;
+  display: grid; gap: 32px;
   opacity: 0; transform: translateY(12px);
   transition: opacity 300ms ease, transform 300ms ease; pointer-events: none;
 }
@@ -180,144 +205,137 @@ body {
 
 .stats { display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); background: var(--border-soft); border: 1px solid var(--border-soft); }
 .stat {
-  background: var(--card-inner); padding: 1.25rem 1.5rem; min-height: 120px;
+  background: var(--card-inner); padding: 24px; min-height: 120px;
 }
-.stat h2 { margin: 0 0 0.6rem; }
-.stat-value { margin: 0; font-size: 1.75rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.stat h2 { margin: 0 0 8px; }
+/* The figure of a stat: a section title's size, it is the answer the page gives. */
+.stat-value { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
 .stat-value.skeleton {
-  background: var(--border-soft); color: transparent; min-width: 80px; min-height: 1.75rem;
+  background: var(--border-soft); color: transparent; min-width: 80px; min-height: 1.2em;
   animation: pulse 1.2s ease-in-out infinite;
 }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-.stat-sub { margin: 0.75rem 0 0; font-size: 0.85rem; color: var(--muted); }
+.stat-sub { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
 
-.lists { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+/* min(…, 100%): on a 320px screen the panel is narrower than 260px, and the
+   column ran past its right edge. */
+.lists { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.lists h2 { margin-bottom: 16px; }
 .list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; }
 .list li {
-  padding: 0.85rem 0; border-bottom: 1px solid var(--border-soft); line-height: 1.5;
+  padding: 12px 0; border-bottom: 1px solid var(--border-soft);
 }
 .list li:first-child { border-top: 1px solid var(--border-soft); }
 
 /* === Recommendations === */
-.recommendations { display: grid; gap: 1rem; }
-.recommendations h2 { margin: 0; font-size: 1.2rem; font-weight: 500; }
-.recommendations-list { display: grid; gap: 0.75rem; }
+.recommendations { display: grid; gap: 16px; }
+.recommendations-list { display: grid; gap: 12px; }
 .recommendation-card {
   background: var(--card-inner); border: 1px solid var(--border-soft);
-  padding: 1rem 1.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+  padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
 }
-.rec-tip { margin: 0; flex: 1 1 100%; font-size: 0.9rem; color: var(--muted); }
+.rec-tip { margin: 0; flex: 1 1 100%; color: var(--muted); }
+/* A password shown on the page is mono, a step under its text (14px in 16px). */
 .rec-example {
-  margin: 0; font-family: var(--v4-mono); font-size: 0.95rem; padding: 0.3rem 0.6rem;
+  margin: 0; font-family: var(--v4-mono); font-size: 14px; padding: 4px 8px;
   background: var(--card); border: 1px solid var(--border-soft); word-break: break-all;
 }
-.rec-gain {
-  font-family: var(--v4-mono); font-size: var(--v4-label-xs-size); letter-spacing: var(--v4-label-xs-tracking);
-  text-transform: uppercase; font-weight: 500; color: var(--strength-3);
-  padding: 0.2rem 0.5rem; border: 1px solid currentColor;
-}
+.rec-gain { color: var(--strength-3); padding: 4px 8px; border: 1px solid currentColor; }
 
 /* === Generator panel === */
-.generator-panel {
-  background: var(--card); border: 1px solid var(--border);
-  padding: clamp(1.5rem, 3vw, 2.5rem); display: grid; gap: 1.5rem;
-}
-.generator-panel h2 { margin: 0; font-weight: 500; }
+/* minmax(0, 1fr) and the wrapping tabs: on a 320px screen the column took the
+   width of the two tabs in a row and ran past the panel's right edge. */
+.generator-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 
-.gen-tabs { display: flex; gap: 0.5rem; }
+.gen-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.gen-mode { display: grid; gap: 1rem; }
-.gen-control { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.gen-mode { display: grid; gap: 16px; }
+.gen-control { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .gen-control label { min-width: 140px; }
 .gen-control input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--v4-orange); }
 .gen-control select {
-  padding: 0.4rem 0.8rem; border: 1px solid var(--border);
-  background: var(--input-bg); color: var(--text); font-size: 0.85rem;
+  padding: 8px 12px; border: 1px solid var(--border);
+  background: var(--input-bg); color: var(--text); font-size: 16px;
 }
 
-.gen-toggles { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; }
-.gen-toggles label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; cursor: pointer; }
+.gen-toggles { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.gen-toggles label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .gen-toggles input[type="checkbox"] { accent-color: var(--v4-orange); width: 18px; height: 18px; }
 
 .mnemonic-tip {
-  font-style: italic; color: var(--muted); font-size: 0.9rem;
-  padding: 0.75rem 1rem; background: var(--card-inner); border: 1px solid var(--border-soft);
+  margin: 0; color: var(--muted);
+  padding: 12px 16px; background: var(--card-inner); border: 1px solid var(--border-soft);
 }
 
-.gen-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.gen-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-.batch-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.batch-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .batch-item {
-  display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem;
+  display: flex; align-items: center; gap: 8px; padding: 12px 16px;
   background: var(--card-inner); border: 1px solid var(--border-soft); flex-wrap: wrap;
 }
-.batch-password { flex: 1; font-family: var(--v4-mono); font-size: 0.9rem; word-break: break-all; }
-.batch-copy, .batch-use { min-height: 28px; padding: 0.25rem 0.6rem; }
+.batch-password { flex: 1; font-family: var(--v4-mono); font-size: 14px; word-break: break-all; }
 
 /* === History sidebar === */
 .history-sidebar {
   position: fixed; top: 0; right: 0; width: 320px; height: 100vh;
   background: var(--card); border-left: 1px solid var(--border);
-  z-index: 50; padding: 1.5rem;
+  z-index: 50; padding: 24px;
   transform: translateX(100%); transition: transform 300ms ease;
-  display: flex; flex-direction: column; gap: 1rem; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 16px; overflow-y: auto;
 }
 .history-sidebar.open { transform: translateX(0); }
 .history-header { display: flex; justify-content: space-between; align-items: center; }
-.history-header h2 { margin: 0; font-size: 1.2rem; font-weight: 500; }
-.history-actions { display: flex; gap: 0.3rem; }
-.history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-.history-empty { color: var(--muted); font-size: 0.9rem; }
+.history-actions { display: flex; gap: 4px; }
+.history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.history-empty { color: var(--muted); font-size: 14px; }
 .history-item {
-  display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
-  padding: 0.75rem; background: var(--card-inner); border: 1px solid var(--border-soft);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 12px; background: var(--card-inner); border: 1px solid var(--border-soft);
 }
-.history-info { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; flex: 1; }
-.history-pw { font-family: var(--v4-mono); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.history-meta { font-family: var(--v4-mono); font-size: 0.72rem; color: var(--muted); }
+.history-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.history-pw { font-family: var(--v4-mono); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The data of a check — score, bits, time: mono 13px, plain. */
+.history-meta { font-family: var(--v4-mono); font-size: 13px; color: var(--muted); }
 
 /* === FAQ === */
-.faq {
-  background: var(--card); border: 1px solid var(--border);
-  padding: clamp(1.5rem, 3vw, 2.5rem); display: grid; gap: 0;
-}
-.faq h2 { margin: 0 0 1rem; font-size: 1.35rem; font-weight: 500; }
+.faq { display: grid; gap: 0; }
+.faq h2 { margin-bottom: 16px; }
 .faq-item { border-top: 1px solid var(--border-soft); }
 .faq-item:last-child { border-bottom: 1px solid var(--border-soft); }
 .faq-item summary {
-  padding: 1rem 0; font-weight: 500; font-size: 0.95rem; cursor: pointer;
-  list-style: none; display: flex; align-items: center; gap: 0.75rem;
+  padding: 16px 0; font-weight: 500; cursor: pointer;
+  list-style: none; display: flex; align-items: center; gap: 12px;
 }
 .faq-item summary::before { content: '+'; font-family: var(--v4-mono); color: var(--v4-orange-text); flex-shrink: 0; width: 1ch; }
 .faq-item[open] summary::before { content: '\2212'; }
 .faq-item summary::-webkit-details-marker { display: none; }
-.faq-item p { margin: 0; padding: 0 0 1rem calc(1ch + 0.75rem); font-size: 0.9rem; line-height: 1.6; color: var(--muted); }
+.faq-item p { margin: 0; padding: 0 0 16px calc(1ch + 12px); color: var(--muted); }
 
 /* === Education === */
-.education {
-  display: grid; gap: 1.5rem; background: var(--card); border: 1px solid var(--border);
-  padding: clamp(1.5rem, 3vw, 2.5rem);
-}
+.education { display: grid; gap: 24px; }
+/* align-content: in the two-column grid the shorter card is stretched to the
+   taller one's height, and without it the spare height went between its rows. */
 .education-card {
-  border-top: 2px solid var(--v4-fg); padding-top: 1rem; display: grid; gap: 0.75rem;
+  border-top: 2px solid var(--v4-fg); padding-top: 16px; display: grid; gap: 12px; align-content: start;
 }
-.education-card h2 { margin: 0; font-size: 1.25rem; font-weight: 500; }
 .education-card ul {
-  margin: 0; padding-left: 1.2rem; display: grid; gap: 0.65rem;
-  color: var(--muted); font-size: 0.95rem; line-height: 1.6;
+  margin: 0; padding-left: 24px; display: grid; gap: 8px;
+  color: var(--muted);
 }
 .education-card li::marker { color: var(--v4-orange-text); }
 
 /* === The 404 page: one heading and one sentence === */
-.notfound h1 { margin: 0 0 1rem; font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.15; font-weight: 500; letter-spacing: -0.01em; }
-.notfound p { margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.7; }
 .notfound a { color: var(--v4-fg); text-decoration-color: var(--v4-line); text-underline-offset: 3px; transition: color 0.15s ease, text-decoration-color 0.15s ease; }
 .notfound a:hover, .notfound a:focus-visible { color: var(--v4-orange-text); text-decoration-color: var(--v4-orange-text); }
 
 /* === The note under the page (the footer itself is the family's .v4-foot) === */
-.page-note { margin: 0; max-width: 62ch; color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+.page-note { margin: 0; max-width: 62ch; color: var(--muted); font-size: 14px; line-height: 1.5; }
 
-/* === Trainer modal === */
+/* === Trainer modal ===
+   The scrim keeps its own colour: the layer has no token for one. An ink that
+   stays dark in all four themes is needed (--v4-fg turns light in the dark
+   themes), and a veil is not what --v4-on-accent, which happens to, is for. */
 .modal-overlay {
   position: fixed; inset: 0; z-index: 100; background: rgba(20, 17, 13, 0.6);
   display: flex; align-items: center; justify-content: center;
@@ -326,29 +344,28 @@ body {
 .modal-overlay.open { opacity: 1; pointer-events: auto; }
 .modal-content {
   background: var(--card); border: 1px solid var(--border);
-  padding: 2rem; max-width: 500px; width: 90%; display: grid; gap: 1rem;
+  padding: 32px; max-width: 500px; width: 90%; display: grid; gap: 16px;
 }
-.modal-header { display: flex; justify-content: space-between; align-items: center; }
-.modal-header h2 { margin: 0; font-size: 1.3rem; font-weight: 500; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .trainer-display {
-  font-family: var(--v4-mono); font-size: 1.5rem; text-align: center;
-  padding: 1rem; background: var(--card-inner); border: 1px solid var(--border-soft);
+  margin: 0; font-family: var(--v4-mono); font-size: 24px; line-height: 1.2; text-align: center;
+  padding: 16px; background: var(--card-inner); border: 1px solid var(--border-soft);
   word-break: break-all;
 }
 .trainer-chars {
-  display: flex; flex-wrap: wrap; gap: 2px; justify-content: center;
-  font-family: var(--v4-mono); font-size: 1.2rem;
+  display: flex; flex-wrap: wrap; gap: 4px; justify-content: center;
+  font-family: var(--v4-mono); font-size: 18px;
 }
 .char-correct { color: var(--strength-3); }
 .char-wrong { color: var(--strength-0); }
 .char-missing { color: var(--muted); }
 .trainer-input {
-  padding: 0.75rem 1rem; border: 1px solid var(--border);
-  background: var(--input-bg); color: var(--text); font-size: 1.1rem;
+  padding: 12px 16px; border: 1px solid var(--border);
+  background: var(--input-bg); color: var(--text); font-size: 18px;
   font-family: var(--v4-mono); text-align: center;
 }
 .trainer-input:focus { outline: none; border-color: var(--v4-orange); }
-.trainer-result { margin: 0; text-align: center; font-weight: 500; font-size: 0.95rem; }
+.trainer-result { margin: 0; text-align: center; font-weight: 600; }
 
 /* === Responsive === */
 @media (max-width: 720px) {
@@ -357,8 +374,29 @@ body {
   .history-sidebar { width: 100%; }
 }
 
+/* A phone, at the family's breakpoint: the page title follows the screen (a
+   long word may break), the lead is 16px, a section title 20px. */
+@media (max-width: 640px) {
+  .layout { gap: 32px; }
+  .hero h1,
+  .notfound h1 { font-size: clamp(32px, 10.6vw, 40px); letter-spacing: -0.02em; overflow-wrap: break-word; }
+  .hero header p,
+  .notfound p { font-size: 16px; }
+  .generator-panel h2,
+  .faq h2 { font-size: 20px; }
+}
+
 @media (min-width: 900px) {
   .education { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* A wide screen gives the panels more air. */
+@media (min-width: 961px) {
+  .hero,
+  .analysis,
+  .generator-panel,
+  .faq,
+  .education { padding: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

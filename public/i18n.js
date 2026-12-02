@@ -40,7 +40,26 @@ function saveLang(lang) {
   try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* noop */ }
 }
 
+/**
+ * The footer's year follows the visitor's clock, so 1 January needs no
+ * release. The year written in the HTML is what a browser without scripts
+ * shows, and the floor: a clock set to the past never turns it back.
+ */
+export function footerYear(text, year) {
+  if (!Number.isInteger(year)) return text;
+  return text.replace(/\b20\d\d\b/, (written) => String(Math.max(Number(written), year)));
+}
+
+// The line is the family footer's first span: "morgunov.tech / good pass · 2026 · " and the build mark.
+function setFooterYear() {
+  const node = document.querySelector('.v4-foot > span')?.firstChild;
+  if (node?.nodeType === Node.TEXT_NODE) node.nodeValue = footerYear(node.nodeValue, new Date().getFullYear());
+}
+
 export async function initI18n() {
+  // Before the locale is fetched: the year does not wait for the network.
+  setFooterYear();
+
   // Opening /en/ is not a choice: the saved language stays for the next visit to /.
   currentLang = pickLang(storedLang(), navigator.language, location.pathname);
 
