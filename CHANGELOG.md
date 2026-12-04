@@ -2,6 +2,15 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.5.4 — 2026-12-04
+
+The pin of the design-system layer's `components.css` moves to the file's current hash (about-me-page v4.16.0). The page looks the same; the analyzer, the generator, the texts and the API do not change.
+
+- **Pin** (`public/index.html`, `public/404.html`): `components.css?v=e3070e59` → `?v=998bd07f`. A pin is a cache key, not a frozen version: the old one answers with whatever the edge stored last under it.
+- **What changed in that file upstream**: both rules of `.v4-nav-group-cap` are removed (the caption of a menu group on a phone), and at 960px and below `.v4-nav-group:last-child` has no bottom line. Good Pass uses neither class, so nothing on the page is drawn differently.
+- **Not changed**: the other three pins (`fonts.css?v=499be680`, `tokens.css?v=50fa198d`, `base.css?v=03b78c6e`) and `public/chrome.js` (`1730f2ec`) are current; `public/styles.css`, the scripts and the CSP are untouched.
+- The service worker cache is `goodpass-v16`, which delivers the page with the new pin to returning visitors.
+
 ## 1.5.3 — 2026-12-02
 
 Good Pass moves to the current design-system layer of morgunov.tech (about-me-page v4.15.6), and its own stylesheet keeps the family's rules: one caption style, the sizes of one scale, weight by role. The analyzer, the generator's output, the texts and the API do not change.
