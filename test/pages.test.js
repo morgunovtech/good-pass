@@ -7,6 +7,7 @@ import { onRequestPost as analyze } from '../functions/api/v1/analyze.js';
 import { onRequestPost as breachCheck } from '../functions/api/v1/breach-check.js';
 import { onRequest as englishPageFunction } from '../functions/en/index.js';
 import { onRequest as sitemapFunction } from '../functions/sitemap.xml.js';
+import { onRequest as middleware, technicalHostRedirect } from '../functions/_middleware.js';
 import { englishPage, EN } from '../src/englishPage.js';
 import { clearCache } from '../src/breachCheck.js';
 import { app } from '../src/server.js';
@@ -267,6 +268,66 @@ describe('Pages Function: GET /en/', () => {
       assert.equal(redirect.headers.get('location'), '/en/?ref=linkedin');
     } finally {
       server.close();
+    }
+  });
+});
+
+describe('Pages middleware: the technical host redirects', () => {
+  it('sends a page on good-pass.pages.dev to the same path on the site', () => {
+    for (const [path, location] of [
+      ['/', 'https://good-pass.morgunov.tech/'],
+      ['/en/?ref=linkedin', 'https://good-pass.morgunov.tech/en/?ref=linkedin']
+    ]) {
+      const moved = technicalHostRedirect(new Request(`https://good-pass.pages.dev${path}`));
+      assert.equal(moved.status, 301, path);
+      assert.equal(moved.headers.get('location'), location);
+      assert.equal(moved.headers.get('x-robots-tag'), 'noindex');
+      assert.equal(moved.headers.get('cache-control'), 'public, max-age=3600');
+    }
+    assert.equal(technicalHostRedirect(new Request('https://good-pass.pages.dev/', { method: 'HEAD' })).status, 301);
+  });
+
+  it('leaves previews, the site and anything but GET and HEAD alone', () => {
+    assert.equal(technicalHostRedirect(new Request('https://abc123.good-pass.pages.dev/')), null, 'previews stay');
+    assert.equal(technicalHostRedirect(new Request('https://good-pass.morgunov.tech/')), null, 'the site stays');
+    const apiCall = new Request('https://good-pass.pages.dev/api/v1/analyze', { method: 'POST', body: '{}' });
+    assert.equal(technicalHostRedirect(apiCall), null, 'a POST to the API is answered where it was sent');
+  });
+
+  it('redirects before any page is served, and passes everything else on', async () => {
+    let nextCalls = 0;
+    const next = async () => {
+      nextCalls += 1;
+      return new Response('page');
+    };
+    const moved = await middleware({ request: new Request('https://good-pass.pages.dev/en/'), next });
+    assert.equal(moved.status, 301);
+    assert.equal(nextCalls, 0, 'the page is not rendered for a redirect');
+    const served = await middleware({ request: new Request('https://good-pass.morgunov.tech/en/'), next });
+    assert.equal(await served.text(), 'page');
+    assert.equal(nextCalls, 1);
+  });
+
+  it('_routes.json sends the pages and every Function there, and no static file', async () => {
+    const routes = JSON.parse(await readFile(new URL('../public/_routes.json', import.meta.url), 'utf8'));
+    assert.deepEqual(routes.exclude, []);
+    assert.ok(!routes.include.includes('/*'), 'static files stay off Functions');
+    // A rule is a path where * stands for any rest of it.
+    const rules = routes.include.map((rule) => new RegExp(`^${rule.replaceAll('.', '\\.').replaceAll('*', '.*')}$`));
+    const matches = (path) => rules.some((rule) => rule.test(path));
+    // The two pages, and the address of every Function file (functions/en/index.js is /en).
+    const paths = ['/', '/en/'];
+    const walk = async (dir, prefix) => {
+      for (const entry of await readdir(dir, { withFileTypes: true })) {
+        if (entry.isDirectory()) await walk(new URL(`${entry.name}/`, dir), `${prefix}/${entry.name}`);
+        else if (!entry.name.startsWith('_')) paths.push(`${prefix}/${entry.name.replace(/\.js$/, '')}`.replace(/\/index$/, ''));
+      }
+    };
+    await walk(new URL('../functions/', import.meta.url), '');
+    assert.ok(paths.includes('/api/v1/analyze') && paths.includes('/sitemap.xml'), paths.join(' '));
+    for (const path of paths) assert.ok(matches(path), `${path} reaches Functions`);
+    for (const path of ['/app.js', '/styles.css', '/locales/en.json', '/og-image.png', '/sw.js', '/probe-64k.bin']) {
+      assert.ok(!matches(path), `${path} is served without a Function`);
     }
   });
 });
