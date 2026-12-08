@@ -2,6 +2,16 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.5.5 — 2026-12-08
+
+The project's technical Pages address sends its pages to the site, as s.morgunov.tech and fprint.morgunov.tech do for theirs. The page, the analyzer, the generator, the texts and the API do not change.
+
+- **good-pass.pages.dev redirects.** A new middleware, `functions/_middleware.js`, answers a `GET` or `HEAD` of `/` or `/en/` on the project's own `pages.dev` host with a 301 to the same path and query on https://good-pass.morgunov.tech (`X-Robots-Tag: noindex`, `Cache-Control: public, max-age=3600`). Until now the host answered 200 with the whole page and only `noindex` kept it out of search; noindex drops a URL from an index only when a crawler comes back, and points nowhere, while a 301 moves the entry to the published address on the next visit.
+- **What stays.** A `POST` to the API on good-pass.pages.dev is answered there as before (the README's note that a WAF rule would not cover it still holds). Preview hosts (`<hash>.good-pass.pages.dev`) are not redirected and stay reachable for checking a branch. good-pass.morgunov.tech and gpass.morgunov.tech (the Cloudflare rule's 308) are untouched.
+- **`public/_routes.json`** is new: Functions run on `/`, `/en`, `/en/*`, `/api/*` and `/sitemap.xml` only. Without it Cloudflare would route every path to Functions as soon as a root middleware exists, and each script, stylesheet and image would wake one. Static files on good-pass.pages.dev therefore keep the `noindex` of `public/_headers` and are not redirected.
+- **Tests** (`test/pages.test.js`): the redirect and its headers, previews, the site's own host and a `POST` left alone, the middleware redirecting before any page is served, and `_routes.json` covering both pages and the address of every file in `functions/` but no static file.
+- The version is 1.5.5 in `package.json`, `package-lock.json`, `src/log.js` and the footer of both pages; the service worker cache is `goodpass-v17`, so returning visitors get the new build mark. README (EN/RU) describes the redirect. It goes live with the Pages deploy of `main`.
+
 ## 1.5.4 — 2026-12-04
 
 The pin of the design-system layer's `components.css` moves to the file's current hash (about-me-page v4.16.0). The page looks the same; the analyzer, the generator, the texts and the API do not change.

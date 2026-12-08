@@ -33,6 +33,8 @@
 # good-pass.pages.dev is Cloudflare's technical host for the project; the
 # published address is https://good-pass.morgunov.tech, so search engines are
 # told not to index the technical one. Preview deployments
-# (<hash>.good-pass.pages.dev) already get noindex from Cloudflare.
+# (<hash>.good-pass.pages.dev) already get noindex from Cloudflare. Since 1.5.5
+# the pages on good-pass.pages.dev redirect to the site (functions/_middleware.js);
+# this rule covers the static files there, which never reach a Function.
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
