@@ -2,6 +2,13 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.5.6 — 2026-12-09
+
+A copy of good-pass deployed from this repository keeps its own `pages.dev` address: 1.5.5 redirected the pages of every single-label `*.pages.dev` host to good-pass.morgunov.tech, not only the project's own.
+
+- **`functions/_middleware.js`** matches `good-pass.pages.dev` exactly instead of any `<name>.pages.dev`. The project's own technical host, preview hosts and the API behave as in 1.5.5.
+- **Tests**: `my-copy.pages.dev/` is not redirected.
+
 ## 1.5.5 — 2026-12-08
 
 The project's technical Pages address sends its pages to the site, as s.morgunov.tech and fprint.morgunov.tech do for theirs. The page, the analyzer, the generator, the texts and the API do not change.

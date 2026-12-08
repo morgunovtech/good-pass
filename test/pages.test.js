@@ -289,6 +289,7 @@ describe('Pages middleware: the technical host redirects', () => {
 
   it('leaves previews, the site and anything but GET and HEAD alone', () => {
     assert.equal(technicalHostRedirect(new Request('https://abc123.good-pass.pages.dev/')), null, 'previews stay');
+    assert.equal(technicalHostRedirect(new Request('https://my-copy.pages.dev/')), null, 'a copy on its own pages.dev host stays');
     assert.equal(technicalHostRedirect(new Request('https://good-pass.morgunov.tech/')), null, 'the site stays');
     const apiCall = new Request('https://good-pass.pages.dev/api/v1/analyze', { method: 'POST', body: '{}' });
     assert.equal(technicalHostRedirect(apiCall), null, 'a POST to the API is answered where it was sent');
