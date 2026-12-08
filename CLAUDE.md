@@ -16,7 +16,7 @@ Rules for Claude Code sessions in this repository; `~/CLAUDE.md` rules apply too
 
 ## Release
 
-- The version lives in two places that must match: `package.json` and `serviceVersion` in `src/log.js`; the top entry of `CHANGELOG.md` is the same number. A fix is a patch, a feature a minor; a PR of docs, formatting or tooling carries no version.
+- The version lives in four places that must match: `package.json`, `serviceVersion` in `src/log.js` and the build mark `vX.Y.Z` in the footers of `public/index.html` and `public/404.html`; the top entry of `CHANGELOG.md` is the same number (`test/pages.test.js` checks the footers). A fix is a patch, a feature a minor; a PR of docs, formatting or tooling carries no version.
 - Change the page, CSS or JS — bump the service worker cache name in `public/sw.js`, or returning visitors keep the old files.
 - Every version gets an annotated tag `vX.Y.Z` on the squash commit and a GitHub Release with English notes. The tail of a release (PR, merge after green CI, tag, Release, production check) is one command, `land` (`land --help`).
 - A new thing outside the repo (check, hook, DNS record, token) goes to the «What it creates outside the repo» list in `README.md` and `README.ru.md`.
