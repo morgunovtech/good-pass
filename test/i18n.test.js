@@ -80,7 +80,9 @@ describe('interface language (public/i18n.js)', () => {
     for (const path of ['/', '/index.html', '/english/', '/enx', '/ru/', '', undefined, null]) assert.equal(languageOfAddress(path), 'ru', String(path));
   });
 
-  it('nothing but the address is asked: no stored choice, no browser language', async () => {
+  // Which address a reader who opened «/» lands on — the language picked in the menu, else the
+  // browser's — is the family's lang-init.js (test/pages.test.js). This file reads the address.
+  it('i18n.js asks the address only: the stored choice and the browser\'s language are the layer\'s', async () => {
     const source = await publicFile('i18n.js');
     for (const gone of ['localStorage', 'navigator.language', 'good-pass-lang']) assert.ok(!source.includes(gone), gone);
   });

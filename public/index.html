@@ -4,18 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- The theme before first paint (see theme-init.js). -->
-    <script src="/ds/v1/theme-init.js?v=df0df637"></script>
+    <script src="/ds/v1/theme-init.js?v=c4e64a6b"></script>
     <title data-i18n="meta_title">Good Pass — проверка стойкости пароля</title>
     <meta name="description" content="Проверьте стойкость пароля: оценка энтропии, время перебора, советы по улучшению." />
     <!-- The owner hides the site from search engines while it is not ready (2026-11-25): the same
-         noindex as the X-Robots-Tag in _headers. /en/ inherits it (src/englishPage.js leaves this
-         tag alone). Remove it together with that header line to be indexed again. -->
+         noindex as the X-Robots-Tag in _headers. /en/ inherits it (the rewrite of its head leaves
+         this tag alone). Remove it together with that header line to be indexed again. -->
     <meta name="robots" content="noindex" />
     <link rel="canonical" href="https://good-pass.morgunov.tech/" />
-    <!-- /en/ is the same page with English link-preview tags (src/englishPage.js). -->
+    <!-- /en/ is the same page with an English head (functions/en/, the family's locale-page.js). -->
     <link rel="alternate" hreflang="ru" href="https://good-pass.morgunov.tech/" />
     <link rel="alternate" hreflang="en" href="https://good-pass.morgunov.tech/en/" />
     <link rel="alternate" hreflang="x-default" href="https://good-pass.morgunov.tech/" />
+    <!-- The language of «/»: the one picked in the menu (lang-preference), else the first
+         language of the browser that has an hreflang line above — so the script stands after
+         those lines, without defer. /en/ is never moved from; a crawler is not moved. -->
+    <script data-cfasync="false" src="/ds/v1/lang-init.js?v=465e2063"></script>
     <meta property="og:title" content="Good Pass — проверка стойкости пароля" />
     <meta property="og:description" content="Узнайте, сколько времени потребуется на взлом вашего пароля, и как сделать его надёжнее." />
     <meta property="og:type" content="website" />
@@ -303,7 +307,7 @@
     </main>
 
     <footer class="v4-foot">
-      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.6.0</a></span>
+      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.7.0</a></span>
       <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль не логируется и не хранится</span>
     </footer>
     </div>
@@ -325,7 +329,7 @@
 
     <!-- The family chrome's script: a copy of https://s.morgunov.tech/ds/v1/chrome.js kept on
          this origin (the CSP allows scripts from here only). -->
-    <script src="/ds/v1/chrome.js?v=1730f2ec" defer></script>
+    <script src="/ds/v1/chrome.js?v=ba57f476" defer></script>
     <script type="module" src="/app.js"></script>
     <script src="/sw-register.js" defer></script>
   </body>

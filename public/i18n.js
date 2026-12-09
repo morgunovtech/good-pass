@@ -5,8 +5,10 @@ let strings = {};
 /**
  * The interface language is the language of the address, the rule of every
  * morgunov.tech page: /en/ and everything under it is English, anything else
- * Russian. Nothing else is asked — no saved choice, no browser language — so a
- * link opens in the same language for everyone who follows it.
+ * Russian. This script asks nothing else. Which of the two a reader who opened
+ * «/» lands on is decided before it runs, by the family's lang-init.js in the
+ * <head>: the language picked in the menu (the «lang-preference» key), else
+ * the browser's; a link to /en/ opens in English for everyone.
  */
 export function languageOfAddress(path) {
   return typeof path === 'string' && /^\/en(\/|$)/.test(path) ? 'en' : 'ru';
@@ -56,7 +58,9 @@ export async function initI18n() {
   // The language menu is the family chrome's (chrome.js opens and closes it).
   // Its items are links to / and /en/. On those two pages the switch happens in
   // place instead of loading again (what was typed stays), and the address
-  // follows; anywhere else the link is followed.
+  // follows; anywhere else the link is followed. The choice is remembered by
+  // chrome.js, which hears the same click at the document («lang-preference»):
+  // the event is not stopped here, and this file keeps no key of its own.
   document.querySelectorAll('#lang-menu [data-lang]').forEach((item) => {
     item.addEventListener('click', async (event) => {
       if (!switchesInPlace(location.pathname)) return;

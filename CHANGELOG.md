@@ -2,6 +2,18 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.7.0 — 2026-12-09
+
+A reader who opens https://good-pass.morgunov.tech/ with an English browser is met in English again, and the language picked in the menu is remembered. 1.6.0 had made the address the only thing that names the language; the owner called the result — an English reader met in Russian at `/` — a regression. The address still names the language of a page: only `/` moves anyone.
+
+- **The language of `/`.** A new script of the family, `public/ds/v1/lang-init.js`, runs in the `<head>` of the page. On `/` only, it moves the reader (`location.replace`, before the first paint, the query and the hash kept) to the language picked in the menu, else to the first language of the browser the page has — English for an English browser. A browser that lists Russian first, or neither language, stays on `/`, in Russian. `/en/` is never moved from: a link to it opens in English for everyone. Crawlers and driven browsers are not moved, so a search engine still finds the Russian page at `/`.
+- **The menu remembers.** A click on a language in the bar stores it in `localStorage` under `lang-preference`, the one key of the whole morgunov.tech family (the family's `chrome.js` writes it, on the 404 page too). The browser now keeps two keys for the page: `theme-preference` and `lang-preference`. The old `good-pass-lang` stays gone and is not moved over. The switch still happens in place on `/` and `/en/`.
+- **The description in the JSON-LD block of `/en/` is English.** It was the Russian one of `/` (the owner's decision: the description is in the language of the page); the block's `url` stays the one address of the service. Nothing else in the `<head>` of `/en/` changed, and its body is still the page's own script's.
+- **`/en/` is served by the family's `locale-page.js`** (`functions/_lib/locale-page.js`, a copy pinned in `ds.json`) instead of this repository's `src/englishPage.js`, which is deleted. The words of the English page are in one file, `functions/_lib/en.js`, that the Pages Function and the local Express server both read.
+- **The layer moved** to the files of s.morgunov.tech v4.20.0: `chrome.js`, `theme-init.js`, `scripts/ds-lint.mjs`, `scripts/chrome-check.mjs` and the guide; `ds.json` lists `lang-init.js` and `locale-page.js`. The service worker caches `lang-init.js`; its cache is `goodpass-v19`.
+- **CI pieces come from [morgunovtech/ci](https://github.com/morgunovtech/ci)** v0.2.0, pinned by commit: the gitleaks step of the `secrets` job, the Dependabot auto-merge and the weekly layer sync are callers now, the local bodies are deleted. The auto-merge takes only an update Dependabot marks minor or patch (an update with no type used to merge too) and looks at the author of the PR instead of whoever started the run; the checks' names — `test · audit` and `secrets` — are the same.
+- **Tests**: `index.html` loads `lang-init.js` in the head after its `hreflang` lines, pinned by hash, and the 404 page does not; Express serves it; the menu's links carry `hreflang`; no script of the page stores anything, reads the browser's language or moves the reader on its own; `/en/` changes twelve lines of the head and nothing else.
+
 ## 1.6.0 — 2026-12-09
 
 The language of the page is its address, as on every morgunov.tech page, and what the page shares with the family is copied from one place instead of written here again.
