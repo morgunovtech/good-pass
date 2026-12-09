@@ -1,4 +1,4 @@
-const CACHE_NAME = 'goodpass-v19';
+const CACHE_NAME = 'goodpass-v20';
 const STATIC_ASSETS = [
   '/',
   '/en/',
@@ -9,8 +9,8 @@ const STATIC_ASSETS = [
   '/wordlists.js',
   '/history.js',
   '/ds/v1/theme-init.js?v=c4e64a6b',
-  '/ds/v1/lang-init.js?v=465e2063',
-  '/ds/v1/chrome.js?v=ba57f476',
+  '/ds/v1/lang-init.js?v=8094fba9',
+  '/ds/v1/chrome.js?v=95d19695',
   '/shortcuts.js',
   '/trainer.js',
   '/export.js',

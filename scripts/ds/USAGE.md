@@ -14,9 +14,9 @@ License: the layer is MIT (© Semyon Morgunov, [LICENSE](../../LICENSE) in the r
 | `fonts.css` | `@font-face` for IBM Plex Sans (400/500/600, italic 400/600) + Mono (400/500) | yes |
 | `base.css` | reset, body/type defaults, `.sr-only`, `.skip-link` | yes |
 | `components.css` | top bar, service mark, language switch, theme switcher, buttons (`.v4-btn`), section heads, lists, prose, footer, focus ring, `.v4-root` shell | yes |
-| `chrome.js` | the behaviour of the bar: theme, the dropdown controller, the language picked in the menu (`lang-preference`), anchor navigation | yes — required with the service chrome |
+| `chrome.js` | the behaviour of the bar: theme, the dropdown controller, anchor navigation; it stores one key, `theme-preference` | yes — required with the service chrome |
 | `theme-init.js` | the theme before the first paint (`data-theme` from `theme-preference`) | yes — its text inline in `<head>`, or a copy served from the page's own origin |
-| `lang-init.js` | the language of `/`: the one picked in the menu (`lang-preference`), else the browser's — see «Language» | yes, on the page at `/` of a site with more than one language — a copy served from the page's own origin |
+| `lang-init.js` | the language of `/`: the browser's, unless the reader came from a page of the same site — see «Language» | yes, on the page at `/` of a site with more than one language — a copy served from the page's own origin |
 
 Next to the layer stands the **family kit**, `/kit/v1/`: the tools a service's
 CI runs (`ds-sync.mjs`, `ds-lint.mjs`, `chrome-check.mjs`) and what its
@@ -122,12 +122,20 @@ language. There, and only there, `lang-init.js` moves the reader to the page in
 their language (owner, 2026-12-09: a reader with an English browser must not be
 met in Russian):
 
-1. the language they picked in the menu — the `lang-preference` key of
-   `localStorage`, written by `chrome.js` on a click of a `.v4-lang-link` (its
-   `hreflang`); a reader who picked Russian stays on `/`;
+1. a reader who came from a page of the same site stays — they followed a link
+   to `/`, the menu's link to the first language, so `/` is their choice. The
+   script compares `document.referrer` with the page's origin; nothing is
+   stored;
 2. else the first language of the browser (`navigator.languages`) the page has
    an `hreflang` line for;
 3. else nothing: `/` is the `x-default`.
+
+A service stores no language (owner, 2026-12-09: Found You, Fingerprint and
+Good Pass keep the theme and nothing else): `chrome.js` writes one key,
+`theme-preference`. The price: the choice holds while the reader follows links,
+and `/` opened from a bookmark follows the browser again. Rule 1 needs the
+referrer the site's own pages send, so the `Referrer-Policy` of a service is
+`same-origin` or `strict-origin-when-cross-origin`, never `no-referrer`.
 
 `/en/` and `/uz/` are never moved from — a link to a language page opens that
 language. A crawler and a driven browser (`navigator.webdriver`, a bot's
@@ -149,10 +157,26 @@ address it has no pin `ds-sync` follows, so it must then be served
 `data-cfasync="false"` keeps Cloudflare's Rocket Loader, should
 it ever be switched on, from putting the move off. The page at `/` loads it; a
 template that also serves `/en/` may carry the tag — the script returns at once
-on any other address. `lang-preference` is the one key for the language in the
-whole family, next to `theme-preference`; a page with a menu of its own (not
-`chrome.js`) writes the same key on the same click. A page that lists what it
-stores names both keys.
+on any other address.
+
+### A site that remembers the choice (s.morgunov.tech)
+
+A site may keep the menu's choice, so that it holds for a bookmark too. Its own
+script — not `chrome.js` — writes the `hreflang` of the clicked language link
+under `lang-preference`, on every page that has the menu:
+
+```js
+document.addEventListener('click', (event) => {
+  const link = event.target && event.target.closest ? event.target.closest('a.v4-lang-link[hreflang]') : null;
+  if (!link) return;
+  try { localStorage.setItem('lang-preference', link.getAttribute('hreflang')); } catch (e) { /* not persisted */ }
+});
+```
+
+`lang-init.js` reads that key before rules 1–3: a reader who picked Russian
+stays on `/`, one who picked English is moved to `/en/`. `lang-preference` is
+the one key for the language in the whole family, next to `theme-preference`; a
+page of such a site that lists what it stores names both keys.
 
 ## Service chrome (required for a family service)
 
@@ -223,11 +247,11 @@ look-alikes.
     </main>
 
     <footer class="v4-foot">
-      <span>morgunov.tech / service&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/SERVICE/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v4.21.0</a></span>
+      <span>morgunov.tech / service&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/SERVICE/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v4.21.2</a></span>
       <span class="v4-foot-privacy">Без cookies, трекеров и аналитики</span>
     </footer>
   </div>
-  <script defer src="https://s.morgunov.tech/ds/v1/chrome.js?v=ba57f476"></script>
+  <script defer src="https://s.morgunov.tech/ds/v1/chrome.js?v=95d19695"></script>
 </body>
 ```
 <!-- chrome:snippet:end -->
@@ -391,19 +415,23 @@ URLs (`src: url("https://s.morgunov.tech/fonts/plex-sans-latin-400.woff2")`,
 `font-display: swap` the system stack of `--v4-sans` stands in until the files
 arrive, or for good when the origin is unreachable.
 
-A copy drifts, so every copy is kept by one mechanism (TofsDevOps, Lenses,
-Found You): a manifest `ds.json` next to the copy names the origin, the
-directory and every file with the origin's hash — the first 8 hex characters
-of `sha1(file)`, the value `scripts/version-stamp.py` writes into `?v=`, so an
-entry reads «synced to `tokens.css` `fa7fc139`»:
+A copy drifts, so every copy is kept by one mechanism and one tool — the
+kit's `ds-sync.mjs` («Family kit»), in the Python projects too (TofsDevOps,
+SocialProfile: Node runs it in CI and on the developer's machine, nothing of
+it is shipped; the Python twin `scripts/ds_sync.py` is gone since
+2026-12-09). A manifest `ds.json` at the repo root names the origin, the
+directory of the copies and every file with the origin's hash — the first 8
+hex characters of `sha1(file)`, the value `scripts/version-stamp.py` writes
+into `?v=`, so an entry reads «synced to `tokens.css` `fa7fc139`»:
 
 ```json
-{"origin": "https://s.morgunov.tech", "root": "s.morgunov.tech",
- "files": {"ds/v1/tokens.css": "fa7fc139", "ds/v1/fonts.css": "64eea157"}}
+{"origin": "https://s.morgunov.tech", "root": "web/s.morgunov.tech",
+ "files": {"ds/v1/tokens.css": "fa7fc139", "ds/v1/fonts.css": "64eea157",
+           "kit/v1/ds-sync.mjs": "00000000"},
+ "paths": {"kit/v1/ds-sync.mjs": "scripts/ds-sync.mjs"}}
 ```
 
-`scripts/ds_sync.py <manifest> --check` (or, in a Node project, the kit's
-`ds-sync.mjs --check` — «Family kit») runs offline in the consumer's CI: a file edited by hand or a
+`node scripts/ds-sync.mjs --check` runs offline in the consumer's CI: a file edited by hand or a
 half-done sync fails it. `--write` fetches every listed file from the origin
 and updates the manifest; the consumer's `.github/workflows/ds-sync.yml` runs
 it weekly and opens a PR when anything changed, so a change here reaches
@@ -459,6 +487,31 @@ weekly sync PR like a stylesheet.
 | `edge.js` | for Pages Functions and Workers: `technicalHostRedirect`, `buildOf` / `withBuild` (the `X-Build` header), `sameOrigin`, `json`, `getOrHead`, `fetchWithTimeout`, `rateLimit`, `clientIp` | `functions/_lib/edge.js` |
 | `locale-page.js` | for the Pages Function of a language page (`/en/`, `/uz/`): the page at `/` with the `<head>` of that language — `<html lang>`, title, description, canonical, the `og:` and `twitter:` tags, the JSON-LD `description` — for readers that run no script (link previews, search engines, AI assistants). `pageIn(page)` is the Function — `export const onRequest = pageIn(EN)`; a service that serves the words of the body too writes `pageIn(page, { rules })`, where `rules` is its function `({ env, url, lang }) => rules` (the list, or a promise of it) called on every request: its rules are applied after the head's, and when it throws, rejects or gives nothing the reader still gets the page with the head of the language and the body it had. `localePage(html, page, rules)` is what a service's test runs over its page (`missing` names a tag the page lost); the words of the body stay in the service | `functions/_lib/locale-page.js` |
 | `shots.mjs` | a picture of every page, taken the same way each time: it serves the built folder with `wrangler pages dev`, drives a headless Chrome over the DevTools socket and writes one full-page PNG per page, width and theme — the pictures a pull request is compared by. Which pages, widths and themes is the service's list, the `shots` key of its `ds.json` | `scripts/shots.mjs` |
+
+`locale-page.js` in a Function, in both forms. A page whose words are all set
+by its script needs the head only; a service that also serves the words of the
+body to a reader without JavaScript hands over rules of its own:
+
+```js
+// functions/en/index.js
+import { pageIn } from '../_lib/locale-page.js';
+const EN = { site: 'https://tool.example', lang: 'en', locale: 'en_US', title: '…', description: '…' };
+
+export const onRequest = pageIn(EN);
+// or, with the body:
+export const onRequest = pageIn(EN, { rules: ({ env, url, lang }) => bodyRules(lang) });
+```
+
+`rules` is called once per request with `{ env, url, lang }` and answers — at
+once or as a promise — a list of rules applied after the head's. A rule is
+`[what, where, the new text, optional]`: `where` is a RegExp and `the new text`
+a string or a replacer function, or `where` is a function `(html) => html` that
+answers `null` when it found nothing; a rule that found nothing is named in
+`missing` unless it is `optional`. When `rules` throws, rejects or answers
+nothing, the page goes out with the head of its language and the body it had:
+a failure of the service's own part never takes the page down. The service's
+test runs the same rules through `localePage(html, page, rules)` and fails on a
+name in `missing`.
 
 The manifest, with every key the kit reads (all but `origin`, `root` and
 `files` are optional):
@@ -551,6 +604,20 @@ node scripts/shots.mjs --out .shots     # every picture; --only home, --list, --
 `ds-sync.mjs` renews itself: it is one of the files it syncs. The first copy
 is taken by hand — `curl -o scripts/ds-sync.mjs https://s.morgunov.tech/kit/v1/ds-sync.mjs`
 — and `--write` fills in the hashes.
+
+The manifest is data, and `--write` puts bytes from the network on disk, so
+`ds-sync.mjs` trusts nothing in it; a bad line stops `--check` and `--write`
+alike, before a file is fetched or written:
+
+- `origin` is `https://s.morgunov.tech`, to the letter — no other scheme, host,
+  port, login or path — and a redirect is not followed;
+- a file of `files`, `links` and `paths` is named in plain segments of letters,
+  digits, «.», «_» and «-»: no `..`, no query, no backslash;
+- `root`, a place of `paths` and a page of `pages` / `critical` stay inside
+  the manifest's folder, symlinks resolved;
+- the manifest is a `.json` file whose folder holds the copy of the tool that
+  reads it — so it sits at the repo root, and a service's copy never syncs
+  another tree (nor does the origin's own `kit/v1/ds-sync.mjs`).
 
 `shots.mjs` needs Node 22 or later, a Chrome (`CHROME` names the binary when it is not
 where the system keeps it) and `npx` for wrangler — nothing is installed

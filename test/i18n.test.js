@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 
-import { languageOfAddress, pathForLang, switchesInPlace, footerYear } from '../public/i18n.js';
+import { languageOfAddress, pathForLang, switchesInPlace, footerYear, forgetStoredLanguage } from '../public/i18n.js';
 import { WORDLISTS, MNEMONIC_ACTIONS } from '../public/wordlists.js';
 import ruApi from '../src/i18n/ru.js';
 import enApi from '../src/i18n/en.js';
@@ -26,6 +26,22 @@ function leaves(value, path = '') {
   }
   return [];
 }
+
+// 1.7.0 stored the menu's pick for a day; nothing writes the key now, and the layer's lang-init.js
+// would still obey what is left of it.
+describe('the language 1.7.0 stored is removed (public/i18n.js)', () => {
+  it('removes lang-preference and leaves the theme', () => {
+    const kept = new Map([['lang-preference', 'en'], ['theme-preference', 'dark']]);
+    forgetStoredLanguage({ localStorage: { removeItem: (key) => kept.delete(key) } });
+    assert.deepEqual([...kept], [['theme-preference', 'dark']]);
+  });
+
+  it('a browser without storage, or one that refuses, breaks nothing', () => {
+    assert.doesNotThrow(() => forgetStoredLanguage({}));
+    assert.doesNotThrow(() => forgetStoredLanguage({ get localStorage() { throw new Error('SecurityError'); } }));
+    assert.doesNotThrow(() => forgetStoredLanguage({ localStorage: { removeItem() { throw new Error('refused'); } } }));
+  });
+});
 
 describe('the footer year (public/i18n.js)', () => {
   const line = 'morgunov.tech / good pass\u00a0· 2026\u00a0· ';
@@ -80,11 +96,12 @@ describe('interface language (public/i18n.js)', () => {
     for (const path of ['/', '/index.html', '/english/', '/enx', '/ru/', '', undefined, null]) assert.equal(languageOfAddress(path), 'ru', String(path));
   });
 
-  // Which address a reader who opened «/» lands on — the language picked in the menu, else the
-  // browser's — is the family's lang-init.js (test/pages.test.js). This file reads the address.
-  it('i18n.js asks the address only: the stored choice and the browser\'s language are the layer\'s', async () => {
+  // Which address a reader who opened «/» lands on — the browser's language, unless they came from
+  // a page of this site — is the family's lang-init.js (test/pages.test.js). This file reads the
+  // address; it reads no stored language and writes none (it only removes what 1.7.0 left).
+  it('i18n.js asks the address only: the browser\'s language is the layer\'s, and no language is stored', async () => {
     const source = await publicFile('i18n.js');
-    for (const gone of ['localStorage', 'navigator.language', 'good-pass-lang']) assert.ok(!source.includes(gone), gone);
+    for (const gone of ['localStorage.getItem', 'localStorage.setItem', 'navigator.language', 'good-pass-lang']) assert.ok(!source.includes(gone), gone);
   });
 
   it('the two pages switch in place; elsewhere a language is a link', () => {
