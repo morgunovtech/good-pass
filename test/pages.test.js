@@ -304,9 +304,18 @@ describe('Pages middleware: the technical host redirects', () => {
     const moved = await middleware({ request: new Request('https://good-pass.pages.dev/en/'), next });
     assert.equal(moved.status, 301);
     assert.equal(nextCalls, 0, 'the page is not rendered for a redirect');
-    const served = await middleware({ request: new Request('https://good-pass.morgunov.tech/en/'), next });
+    const served = await middleware({ request: new Request('https://good-pass.morgunov.tech/en/'), next, env: {} });
     assert.equal(await served.text(), 'page');
     assert.equal(nextCalls, 1);
+    assert.equal(served.headers.get('x-build'), null, 'no commit, no header');
+  });
+
+  it('a served page names the commit it was built from (X-Build, seven digits)', async () => {
+    const next = async () => new Response('page', { headers: { 'Content-Type': 'text/html' } });
+    const served = await middleware({ request: new Request('https://good-pass.morgunov.tech/'), next, env: { CF_PAGES_COMMIT_SHA: 'ABC1234def0123' } });
+    assert.equal(served.headers.get('x-build'), 'abc1234');
+    assert.equal(served.headers.get('content-type'), 'text/html');
+    assert.equal(await served.text(), 'page');
   });
 
   it('_routes.json sends the pages and every Function there, and no static file', async () => {
@@ -320,6 +329,8 @@ describe('Pages middleware: the technical host redirects', () => {
     const paths = ['/', '/en/'];
     const walk = async (dir, prefix) => {
       for (const entry of await readdir(dir, { withFileTypes: true })) {
+        // functions/_lib holds modules the Functions import (the family's edge.js), not routes.
+        if (entry.isDirectory() && entry.name.startsWith('_')) continue;
         if (entry.isDirectory()) await walk(new URL(`${entry.name}/`, dir), `${prefix}/${entry.name}`);
         else if (!entry.name.startsWith('_')) paths.push(`${prefix}/${entry.name.replace(/\.js$/, '')}`.replace(/\/index$/, ''));
       }
@@ -501,18 +512,28 @@ describe('Pages static files', () => {
       assert.deepEqual(sheets.map((href) => href.replace(/\?v=[0-9a-f]{8}$/, '')),
         ['fonts', 'tokens', 'base', 'components'].map((name) => `https://s.morgunov.tech/ds/v1/${name}.css`).concat('/styles.css'));
       // The theme is set before the stylesheets arrive; the chrome's script is this origin's file.
-      assert.ok(html.indexOf('<script src="/theme-init.js"></script>') > 0);
-      assert.ok(html.indexOf('<script src="/theme-init.js"></script>') < html.indexOf('rel="stylesheet"'));
-      assert.ok(html.includes('<script src="/chrome.js" defer></script>'));
+      const themeInit = html.search(/<script src="\/ds\/v1\/theme-init\.js\?v=[0-9a-f]{8}"><\/script>/);
+      assert.ok(themeInit > 0);
+      assert.ok(themeInit < html.indexOf('rel="stylesheet"'));
+      assert.match(html, /<script src="\/ds\/v1\/chrome\.js\?v=[0-9a-f]{8}" defer><\/script>/);
     });
   }
 
-  it('chrome.js is the design system\'s script, byte for byte', async () => {
-    // A copy of https://s.morgunov.tech/ds/v1/chrome.js (the CSP allows scripts from this origin
-    // only). The design system names that file by the first eight hex digits of its SHA-1; when
-    // the copy is updated, this is the number to change.
-    const bytes = await readFile(new URL('../public/chrome.js', import.meta.url));
-    assert.equal(createHash('sha1').update(bytes).digest('hex').slice(0, 8), '1730f2ec');
+  // The two scripts are the family's files, copies pinned in ds.json (scripts/ds-sync.mjs --check
+  // in CI compares the bytes): the address a page loads one from names the hash of the copy, and
+  // the service worker caches the same addresses.
+  it('the chrome scripts are loaded by the hash of the copy ds.json pins', async () => {
+    const { files } = JSON.parse(await readFile(new URL('../ds.json', import.meta.url), 'utf8'));
+    const sw = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
+    for (const name of ['chrome.js', 'theme-init.js']) {
+      const bytes = await readFile(new URL(`../public/ds/v1/${name}`, import.meta.url));
+      const hash = createHash('sha1').update(bytes).digest('hex').slice(0, 8);
+      assert.equal(files[`ds/v1/${name}`], hash, `ds.json pins ${name}`);
+      assert.ok(sw.includes(`'/ds/v1/${name}?v=${hash}'`), `sw.js caches ${name} at its pinned address`);
+      for (const page of ['index.html', '404.html']) {
+        assert.ok((await readFile(new URL(`../public/${page}`, import.meta.url), 'utf8')).includes(`/ds/v1/${name}?v=${hash}"`), `${page}: ${name}`);
+      }
+    }
   });
 
   // The footer is the family's, to the letter: name · year · the build mark (the version, a link
@@ -556,21 +577,27 @@ describe('Pages static files', () => {
     }
   });
 
-  it('theme-init.js moves the theme saved before 1.5.0 to the family key', async () => {
-    const code = await readFile(new URL('../public/theme-init.js', import.meta.url), 'utf8');
-    const run = (stored) => {
-      const store = new Map(Object.entries(stored));
+  it('theme-init.js is the family\'s: one key, nothing written, the old key not read', async () => {
+    const code = await readFile(new URL('../public/ds/v1/theme-init.js', import.meta.url), 'utf8');
+    const run = (stored, dark = false) => {
       const attrs = {};
       const env = {
-        document: { documentElement: { setAttribute: (name, value) => { attrs[name] = value; } } },
-        localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) },
-        window: { matchMedia: () => ({ matches: false }) }
+        document: { documentElement: { setAttribute: (name, value) => { attrs[name] = value; } }, querySelectorAll: () => [] },
+        localStorage: { getItem: (k) => (k in stored ? stored[k] : null), setItem: () => { throw new Error('theme-init.js writes nothing'); } },
+        window: { matchMedia: () => ({ matches: dark }) }
       };
       new Function('document', 'localStorage', 'window', code)(env.document, env.localStorage, env.window);
-      return { attrs, store: Object.fromEntries(store) };
+      return attrs;
     };
-    assert.deepEqual(run({ 'good-pass-theme': 'dark' }), { attrs: { 'data-theme': 'dark', 'data-theme-preference': 'dark' }, store: { 'theme-preference': 'dark' } });
-    assert.deepEqual(run({ 'theme-preference': 'high-contrast' }).attrs, { 'data-theme': 'high-contrast', 'data-theme-preference': 'high-contrast' });
-    assert.deepEqual(run({}).attrs, { 'data-theme': 'light', 'data-theme-preference': 'auto' });
+    // good-pass-theme is the key this page used before 1.5.0; since 1.6.0 it is not moved over.
+    assert.deepEqual(run({ 'good-pass-theme': 'dark' }), { 'data-theme': 'light', 'data-theme-preference': 'auto' });
+    assert.deepEqual(run({ 'theme-preference': 'high-contrast' }), { 'data-theme': 'high-contrast', 'data-theme-preference': 'high-contrast' });
+    assert.deepEqual(run({}, true), { 'data-theme': 'dark', 'data-theme-preference': 'auto' });
+  });
+
+  it('the version of a log line is the release', async () => {
+    const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+    const source = await readFile(new URL('../src/log.js', import.meta.url), 'utf8');
+    assert.equal(/^const serviceVersion = '([^']+)';$/m.exec(source)?.[1], version, 'serviceVersion in src/log.js');
   });
 });

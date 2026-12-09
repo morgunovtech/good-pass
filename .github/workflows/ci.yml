@@ -23,6 +23,11 @@ jobs:
           cache: npm
       # No dependency needs an install script; a compromised one cannot run code here.
       - run: npm ci --ignore-scripts
+      # The family layer (ds.json): every copy equals its pinned hash, the styles and the pages keep
+      # the design system's rules, the bar and the footer keep the contract. No dependencies.
+      - run: node scripts/ds-sync.mjs --check
+      - run: node scripts/ds-lint.mjs
+      - run: node scripts/chrome-check.mjs
       # Same tests as `npm test`, plus an lcov report for SonarCloud.
       - run: npm run test:coverage
       - name: SonarCloud scan

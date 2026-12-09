@@ -1,6 +1,6 @@
 {
   "name": "good-pass",
-  "version": "1.5.6",
+  "version": "1.6.0",
   "description": "Password strength educational web service",
   "license": "MIT",
   "type": "module",
