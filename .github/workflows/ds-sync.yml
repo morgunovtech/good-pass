@@ -39,7 +39,10 @@ jobs:
           node-version: lts/*
 
       # The script has no dependencies: no npm ci.
+      # `shell: bash` runs with pipefail: a failed download stops the job here, before
+      # anything is committed.
       - id: sync
+        shell: bash
         run: |
           node scripts/ds-sync.mjs --write | tee "$RUNNER_TEMP/sync.log"
           echo "summary=$(tail -n 1 "$RUNNER_TEMP/sync.log" | sed 's/^summary: //')" >> "$GITHUB_OUTPUT"
@@ -56,8 +59,16 @@ jobs:
           git commit -m "DS sync: $SUMMARY"
           git push --force origin ds-sync
           if [ -z "$(gh pr list --head ds-sync --state open --json number --jq '.[0].number')" ]; then
-            gh pr create --base main --head ds-sync --title "DS sync: $SUMMARY" \
+            # GitHub refuses a title over 256 characters; the body has the whole summary.
+            TITLE="DS sync: $SUMMARY"
+            if [ "${#TITLE}" -gt 200 ]; then TITLE="${TITLE:0:199}…"; fi
+            gh pr create --base main --head ds-sync --title "$TITLE" \
               --body "The morgunov.tech family layer, synced from https://s.morgunov.tech by .github/workflows/ds-sync.yml: $SUMMARY. A human merges it: the page changes its look or its server code."
           fi
-          # A push made with GITHUB_TOKEN starts no workflow: ask for the run.
-          gh workflow run ci.yml --ref ds-sync
+
+      # A push made with GITHUB_TOKEN starts no workflow: ask for the run, with the
+      # workflow's own token (`actions: write` above; DS_SYNC_TOKEN need not carry it).
+      - if: steps.sync.outputs.summary != 'no change'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref ds-sync

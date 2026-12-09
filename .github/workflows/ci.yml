@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # .github/workflows/ds-sync.yml asks for a run on its branch: a push made with
+  # GITHUB_TOKEN starts none.
+  workflow_dispatch:
 
 jobs:
   test:
