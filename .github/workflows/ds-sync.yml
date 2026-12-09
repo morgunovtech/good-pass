@@ -1,20 +1,21 @@
-# Dependabot for the family layer. Once a week (and on demand) the copies this
-# repository keeps of the morgunov.tech layer — public/ds/v1, functions/_lib/edge.js
-# and locale-page.js, the checks in scripts/ — and the `?v=` pins of public/index.html,
-# public/404.html and public/sw.js are fetched again from https://s.morgunov.tech
-# (scripts/ds-sync.mjs --write, the manifest is ds.json). When anything changed, the
-# run pushes the branch `ds-sync` and opens one PR; a human merges it. The steps are
-# morgunovtech/ci's, the same in every service of the family; the schedule is this
-# repository's. CI checks the copies on every PR (ds-sync.mjs --check), so a hand
-# edit of one fails the build.
+# Dependabot for the family layer; the steps are written once in
+# morgunovtech/ci. Once a week (and on demand) the copies this repository
+# keeps of the morgunov.tech layer — public/ds/v1, functions/_lib/edge.js, the
+# checks in scripts/ — and the `?v=` pins of public/index.html,
+# public/404.html and public/sw.js — are fetched again from
+# https://s.morgunov.tech (scripts/ds-sync.mjs --write, the manifest is
+# ds.json). When anything changed, the run pushes the branch `ds-sync` (its
+# own branch: a force-push replaces a stale unmerged sync) and opens one PR. A
+# human merges it: the page changes its look or its server code. CI checks the
+# copies on every PR (ds-sync.mjs --check), so a hand edit of one fails the
+# build.
 #
-# Prerequisites, either one:
-#   - the repository setting «Allow GitHub Actions to create and approve pull
-#     requests» (Settings → Actions → General → Workflow permissions), with
-#     the default GITHUB_TOKEN; a push made with it starts no CI run by
-#     itself, which is why the run dispatches ci.yml on the branch;
-#   - or a fine-grained PAT in the DS_SYNC_TOKEN secret (this repository,
-#     contents + pull requests: write): then CI also starts on its own.
+# Prerequisites, either one: the repository setting «Allow GitHub Actions to
+# create and approve pull requests» (Settings → Actions → General → Workflow
+# permissions) with the default token — a push made with it starts no CI run
+# by itself, which is why the run dispatches ci.yml on the branch; or a
+# fine-grained PAT in the DS_SYNC_TOKEN secret (this repository, contents +
+# pull requests: write) — then CI also starts on its own.
 name: DS sync
 
 on:

@@ -40,14 +40,13 @@ jobs:
       # a Dependabot bump is the fix.
       - run: npm audit --omit=dev --audit-level=high
 
-  # Public repos get GitHub secret scanning, but a push protection miss or an
-  # old commit still slips through; gitleaks scans the commits of the push or
-  # the pull request, so a leaked token fails the PR, not the audit. The steps
-  # are morgunovtech/ci's (the checkout with the history, then gitleaks); the
-  # job stays here under its own name — `secrets` is a required check.
+  # Public repos get GitHub secret scanning, but a push protection miss still
+  # slips through; here a leaked token fails the PR, not the audit.
+  # The scan every morgunovtech repository runs, written once in morgunovtech/ci:
+  # checkout with history, then gitleaks over the commits of the push or the PR.
   secrets:
     name: secrets
-    # The action lists the PR's commits through the API; the default token
+    # gitleaks lists the PR's commits through the API; the default token
     # cannot read pull requests.
     permissions:
       contents: read
