@@ -1,13 +1,10 @@
 import express from 'express';
-import { readFile } from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 
 import { handleAnalyze, handleBreachCheck } from './api.js';
-import { EN } from '../functions/_lib/en.js';
-import { localePage } from '../functions/_lib/locale-page.js';
 import { langFromAcceptLanguage, messagesFor, resolveLang } from './i18n/index.js';
 import { log } from './log.js';
 
@@ -58,28 +55,14 @@ app.use((req, res, next) => {
   next();
 });
 
-// /en/: the page with the English <head>, as the Pages Function in functions/en/
-// serves it in production (the same locale-page.js, the same words); /en redirects there.
-app.get('/en', async (req, res, next) => {
-  if (!req.path.endsWith('/')) {
-    res.redirect(301, `/en/${new URL(req.originalUrl, 'http://localhost').search}`);
-    return;
-  }
-  try {
-    const html = await readFile(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-    res.setHeader('Cache-Control', 'no-store');
-    res.type('html').send(localePage(html, EN).html);
-  } catch (err) {
-    next(err);
-  }
-});
-
-// Static files with caching.
+// Static files with caching. The two pages are files: / is public/index.html and /en/ is
+// public/en/index.html, the English page built from it before deploy (scripts/locale-pages.mjs);
+// /en moves to /en/ as on Cloudflare Pages, its query kept. A page is never cached.
 app.use(
   express.static(path.join(__dirname, '..', 'public'), {
     maxAge: process.env.NODE_ENV === 'production' ? '1d' : 0,
     setHeaders(res) {
-      if (res.req.path.endsWith('.html') || res.req.path === '/') {
+      if (res.req.path.endsWith('.html') || res.req.path.endsWith('/')) {
         res.setHeader('Cache-Control', 'no-store');
       }
     }

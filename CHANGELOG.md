@@ -2,6 +2,17 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.8.0 — 2026-12-09
+
+`/en/` is a page of its own now — a file written in English before the site is deployed, the way the pages of s.morgunov.tech are. Until this release it was the Russian page with its `<head>` rewritten by a Pages Function on every request, and the body stayed Russian until the page's script had run. The site is still hidden from search engines (`noindex` in the header and on both pages); what the page checks and what it sends do not change.
+
+- **The whole page in English, without JavaScript too.** `public/en/index.html` carries the English `<html lang>`, title, description, canonical address, Open Graph tags and JSON-LD description — as before — and now the body as well: the heading, the labels, the buttons, the placeholders and every `aria-label` the markup marks. A reader whose script is blocked or slow, an AI assistant and a link preview get English at an English address. The only Russian left on it is the author's name and «Русский» in the language menu.
+- **Built before deploy, from one page and one dictionary.** `public/index.html` (Russian) is the only page written by hand. `node scripts/locale-pages.mjs --write` builds the English one from it: the tool is the family kit's (about-me-page v4.22.0) and writes the head and the language switch of the bar; `scripts/locales.mjs` gives it the card and the description and puts into every element marked `data-i18n`, `data-i18n-label` or `data-i18n-placeholder` the word of `public/locales/en.json` — the dictionary the page's script already uses for a switch in place. The built page is committed; nothing is built on Cloudflare.
+- **CI holds the page to its source.** `node scripts/locale-pages.mjs --check` and `test/pages.test.js` fail when the committed page is not what the tool builds today, when a rule no longer finds its place in `public/index.html`, or when the page marks a word the English dictionary does not have. `ds-sync`, `ds-lint` and `chrome-check` read the built page like the first one.
+- **The show-password button names itself in English from the start:** it carries `data-i18n-label="aria_show_password"`, so its `aria-label` is in the page's language before the script runs.
+- **Removed:** the Function `functions/en/`, `functions/_lib/en.js`, the kit's `functions/_lib/locale-page.js` with its line in `ds.json`, and the `/en` route of `src/server.js` — Express serves the same file, and moves `/en` to `/en/` with its query like Cloudflare Pages does (a 308 there instead of the Function's 301).
+- The version is 1.8.0 in `package.json`, `package-lock.json`, `src/log.js` and the footer of the pages; the service worker cache is `goodpass-v21`, so returning visitors get the new `/en/`.
+
 ## 1.7.1 — 2026-12-09
 
 The page stores no language. 1.7.0 had started to keep the language picked in the menu in `localStorage` the same day; the owner decided the services of the family remember the theme and nothing else. A reader with an English browser who opens `/` is still met in English.

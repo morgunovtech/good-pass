@@ -12,7 +12,7 @@
          this tag alone). Remove it together with that header line to be indexed again. -->
     <meta name="robots" content="noindex" />
     <link rel="canonical" href="https://good-pass.morgunov.tech/" />
-    <!-- /en/ is the same page with an English head (functions/en/, the family's locale-page.js). -->
+    <!-- /en/ is the same page in English: public/en/index.html, built from this one by scripts/locale-pages.mjs. -->
     <link rel="alternate" hreflang="ru" href="https://good-pass.morgunov.tech/" />
     <link rel="alternate" hreflang="en" href="https://good-pass.morgunov.tech/en/" />
     <link rel="alternate" hreflang="x-default" href="https://good-pass.morgunov.tech/" />
@@ -145,7 +145,7 @@
           <label for="password-input" data-i18n="label_password">Ваш пароль</label>
           <div class="input-wrapper">
             <input id="password-input" name="password" type="password" maxlength="128" placeholder="Например, Гроза-Моря#2045" data-i18n-placeholder="placeholder_password" autocomplete="new-password" />
-            <button type="button" class="v4-btn v4-btn--sm toggle-visibility" id="toggle-visibility" aria-label="Показать пароль" aria-pressed="false" data-i18n="btn_show">Показать</button>
+            <button type="button" class="v4-btn v4-btn--sm toggle-visibility" id="toggle-visibility" aria-label="Показать пароль" data-i18n-label="aria_show_password" aria-pressed="false" data-i18n="btn_show">Показать</button>
             <div class="inline-strength-bar" id="inline-bar"></div>
           </div>
           <div class="password-actions">
@@ -308,7 +308,7 @@
     </main>
 
     <footer class="v4-foot">
-      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.7.1</a></span>
+      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.8.0</a></span>
       <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль не логируется и не хранится</span>
     </footer>
     </div>
