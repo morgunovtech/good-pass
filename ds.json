@@ -1,0 +1,51 @@
+{
+  "origin": "https://s.morgunov.tech",
+  "root": "public",
+  "files": {
+    "ds/v1/chrome.js": "1730f2ec",
+    "ds/v1/theme-init.js": "df0df637",
+    "ds/v1/USAGE.md": "f6dad179",
+    "kit/v1/ds-sync.mjs": "70eb95a1",
+    "kit/v1/ds-lint.mjs": "3b6e56d8",
+    "kit/v1/chrome-check.mjs": "807c563c",
+    "kit/v1/edge.js": "51a37059"
+  },
+  "paths": {
+    "ds/v1/USAGE.md": "scripts/ds/USAGE.md",
+    "kit/v1/ds-sync.mjs": "scripts/ds-sync.mjs",
+    "kit/v1/ds-lint.mjs": "scripts/ds-lint.mjs",
+    "kit/v1/chrome-check.mjs": "scripts/chrome-check.mjs",
+    "kit/v1/edge.js": "functions/_lib/edge.js"
+  },
+  "links": {
+    "ds/v1/fonts.css": "499be680",
+    "ds/v1/tokens.css": "50fa198d",
+    "ds/v1/base.css": "03b78c6e",
+    "ds/v1/components.css": "998bd07f"
+  },
+  "pages": [
+    "public/index.html",
+    "public/404.html",
+    "public/sw.js"
+  ],
+  "lint": {
+    "css": [
+      "public/styles.css"
+    ],
+    "text": [
+      "public/index.html",
+      "public/404.html"
+    ]
+  },
+  "chrome": {
+    "pages": [
+      "public/index.html",
+      "public/404.html"
+    ],
+    "changelog": "CHANGELOG.md",
+    "languages": [
+      "ru",
+      "en"
+    ]
+  }
+}

@@ -2,6 +2,17 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.6.0 — 2026-12-09
+
+The language of the page is its address, as on every morgunov.tech page, and what the page shares with the family is copied from one place instead of written here again.
+
+- **The address names the language, and nothing else does.** `/` is Russian, `/en/` English. The page no longer stores a language choice (`good-pass-lang` is not read and not written) and no longer reads the browser's language, so a link opens in the same language for everyone who follows it. Until now `/` opened in the saved language, or in English for an English browser. Switching in the bar still happens in place and moves the address; on the 404 page a language is a link to its page, and an address under `/en/` that does not exist is answered in English.
+- **The theme script is the family's** (`public/ds/v1/theme-init.js`). The key the page used before 1.5.0 (`good-pass-theme`) is no longer moved to `theme-preference`: a theme chosen back then and never since is `auto` again.
+- **`X-Build`.** The pages answer with the commit they were built from (seven digits), the mark `land` compares with the merged commit; until now production was told apart by the version in the footer only.
+- **The breach check gives up after eight seconds.** The request to HIBP had no deadline; a hung upstream now answers "unavailable" like any other failure.
+- **One layer for the family** (`ds.json`): the chrome's scripts, `functions/_lib/edge.js` (the technical host's redirect, `X-Build`, the upstream deadline) and three checks — `scripts/ds-sync.mjs --check`, `scripts/ds-lint.mjs`, `scripts/chrome-check.mjs`, all in CI — are copies of the files of https://s.morgunov.tech pinned by hash; a weekly workflow opens a PR when the origin changes. `public/chrome.js` and `public/theme-init.js` moved to `public/ds/v1/` and are loaded by hash.
+- **Tests**: `serviceVersion` in `src/log.js` is compared with `package.json`; the service worker cache is `goodpass-v18`.
+
 ## 1.5.6 — 2026-12-09
 
 A copy of good-pass deployed from this repository keeps its own `pages.dev` address: 1.5.5 redirected the pages of every single-label `*.pages.dev` host to good-pass.morgunov.tech, not only the project's own.

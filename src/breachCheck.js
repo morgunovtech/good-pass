@@ -1,3 +1,5 @@
+import { fetchWithTimeout } from '../functions/_lib/edge.js';
+
 const cache = new Map();
 const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours.
 
@@ -19,16 +21,17 @@ export async function fetchBreachRange(hashPrefix) {
   }
 
   const url = `https://api.pwnedpasswords.com/range/${prefix}`;
-  const response = await fetch(url, {
+  // Eight seconds, the family's limit for an upstream (functions/_lib/edge.js): a hung HIBP
+  // answers the visitor with an error instead of holding the request open.
+  const upstream = await fetchWithTimeout(url, {
     headers: { 'User-Agent': 'GoodPass-BreachCheck/1.0' }
   });
 
-  if (!response.ok) {
-    throw new Error(`HIBP API returned ${response.status}`);
+  if (!upstream.ok) {
+    throw new Error(upstream.reason === 'status' ? `HIBP API returned ${upstream.status}` : `HIBP API: ${upstream.reason}`);
   }
 
-  const text = await response.text();
-  const data = parseRangeResponse(text);
+  const data = parseRangeResponse(upstream.text);
 
   cache.set(prefix, { data, ts: Date.now() });
   return data;

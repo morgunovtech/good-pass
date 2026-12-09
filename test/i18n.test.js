@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 
-import { pickLang, pathForLang, footerYear } from '../public/i18n.js';
+import { languageOfAddress, pathForLang, switchesInPlace, footerYear } from '../public/i18n.js';
 import { WORDLISTS, MNEMONIC_ACTIONS } from '../public/wordlists.js';
 import ruApi from '../src/i18n/ru.js';
 import enApi from '../src/i18n/en.js';
@@ -74,33 +74,20 @@ describe('the page title keeps its words together', () => {
   });
 });
 
-describe('interface language pick (public/i18n.js)', () => {
-  it('a saved choice wins over the browser language', () => {
-    assert.equal(pickLang('ru', 'en-US'), 'ru');
-    assert.equal(pickLang('en', 'ru-RU'), 'en');
+describe('interface language (public/i18n.js)', () => {
+  it('the address names the language: /en/ and under it English, anything else Russian', () => {
+    for (const path of ['/en/', '/en', '/en/nope', '/en/a/b']) assert.equal(languageOfAddress(path), 'en', path);
+    for (const path of ['/', '/index.html', '/english/', '/enx', '/ru/', '', undefined, null]) assert.equal(languageOfAddress(path), 'ru', String(path));
   });
 
-  it('without a saved choice an English browser gets English', () => {
-    assert.equal(pickLang(null, 'en-GB'), 'en');
-    assert.equal(pickLang(null, 'EN'), 'en');
+  it('nothing but the address is asked: no stored choice, no browser language', async () => {
+    const source = await publicFile('i18n.js');
+    for (const gone of ['localStorage', 'navigator.language', 'good-pass-lang']) assert.ok(!source.includes(gone), gone);
   });
 
-  it('everything else gets Russian', () => {
-    assert.equal(pickLang(null, 'ru-RU'), 'ru');
-    assert.equal(pickLang(null, 'de-DE'), 'ru');
-    assert.equal(pickLang(null, undefined), 'ru');
-    assert.equal(pickLang('fr', 'de'), 'ru');
-  });
-
-  it('an unknown saved value falls through to the browser language', () => {
-    assert.equal(pickLang('fr', 'en-US'), 'en');
-  });
-
-  it('/en/ is English whatever was saved', () => {
-    assert.equal(pickLang('ru', 'ru-RU', '/en/'), 'en');
-    assert.equal(pickLang('ru', 'ru-RU', '/en'), 'en');
-    assert.equal(pickLang('ru', 'en-US', '/'), 'ru');
-    assert.equal(pickLang(null, 'ru-RU', '/english/'), 'ru');
+  it('the two pages switch in place; elsewhere a language is a link', () => {
+    for (const path of ['/', '/en/', '/en']) assert.equal(switchesInPlace(path), true, path);
+    for (const path of ['/nope', '/en/nope', '/404.html', undefined]) assert.equal(switchesInPlace(path), false, String(path));
   });
 
   it('a switch moves the address between / and /en/ only', () => {

@@ -1,3 +1,5 @@
+import { buildOf, technicalHostRedirect as redirectTo, withBuild } from './_lib/edge.js';
+
 // Cloudflare Pages middleware: runs before every Function and on the paths public/_routes.json
 // sends to Functions (the two pages, the API, /sitemap.xml); static files never reach it.
 //
@@ -8,24 +10,18 @@
 // answered as before. A preview host has one more label (<hash|branch>.good-pass.pages.dev) and
 // stays reachable for checking a branch. Static files on the technical host keep the noindex of
 // public/_headers. The host is matched exactly (since 1.5.6): a copy someone deploys from this repo
-// gets its own pages.dev address and keeps it.
+// gets its own pages.dev address and keeps it. The rule itself is the family's
+// (functions/_lib/edge.js, a copy pinned in ds.json), as is the X-Build header: the commit the
+// deployment was built from, which `land` compares with the merged one (since 1.6.0).
 export const SITE = 'https://good-pass.morgunov.tech';
 const TECHNICAL_HOST = 'good-pass.pages.dev';
 
 export function technicalHostRedirect(request) {
-  const url = new URL(request.url);
-  if (url.hostname !== TECHNICAL_HOST) return null;
-  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
-  return new Response(null, {
-    status: 301,
-    headers: {
-      Location: SITE + url.pathname + url.search,
-      'X-Robots-Tag': 'noindex',
-      'Cache-Control': 'public, max-age=3600'
-    }
-  });
+  return redirectTo(request, { site: SITE, host: TECHNICAL_HOST });
 }
 
-export async function onRequest({ request, next }) {
-  return technicalHostRedirect(request) || next();
+export async function onRequest({ request, next, env }) {
+  const moved = technicalHostRedirect(request);
+  if (moved) return moved;
+  return withBuild(await next(), buildOf(env));
 }

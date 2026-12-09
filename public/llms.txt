@@ -33,7 +33,7 @@ Two `POST` endpoints, JSON in and out:
 
 ## Languages
 
-Russian and English: the interface, the analysis the API returns and the generator's word lists. The page starts in the visitor's saved choice, else in English for an English browser, else in Russian; https://good-pass.morgunov.tech/en/ always starts in English.
+Russian and English: the interface, the analysis the API returns and the generator's word lists. The address names the language: https://good-pass.morgunov.tech/ is Russian, https://good-pass.morgunov.tech/en/ English.
 
 ## Links
 

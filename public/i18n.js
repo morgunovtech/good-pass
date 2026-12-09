@@ -1,28 +1,21 @@
-const STORAGE_KEY = 'good-pass-lang';
 export const LANGS = ['ru', 'en'];
 let currentLang = 'ru';
 let strings = {};
 
 /**
- * The interface language: /en/ is English whatever was saved (it is the page
- * with English link-preview tags); elsewhere the visitor's saved choice, then
- * the browser language (English if it is English), then Russian.
+ * The interface language is the language of the address, the rule of every
+ * morgunov.tech page: /en/ and everything under it is English, anything else
+ * Russian. Nothing else is asked — no saved choice, no browser language — so a
+ * link opens in the same language for everyone who follows it.
  */
-export function pickLang(stored, browserLang, path) {
-  if (isEnglishPath(path)) return 'en';
-  if (LANGS.includes(stored)) return stored;
-  if (typeof browserLang === 'string' && browserLang.toLowerCase().startsWith('en')) return 'en';
-  return 'ru';
-}
-
-function isEnglishPath(path) {
-  return typeof path === 'string' && /^\/en\/?$/.test(path);
+export function languageOfAddress(path) {
+  return typeof path === 'string' && /^\/en(\/|$)/.test(path) ? 'en' : 'ru';
 }
 
 /**
  * The address after a switch to `lang`: / and /en/ follow the language, so a
  * copied link opens with the preview in the language on screen. Any other
- * path stays as it is (null).
+ * path is not one of the two pages (null): there the menu's link is followed.
  */
 export function pathForLang(path, lang) {
   if (typeof path !== 'string' || !/^\/(en\/?)?$/.test(path)) return null;
@@ -30,14 +23,9 @@ export function pathForLang(path, lang) {
   return next === path ? null : next;
 }
 
-// Storage can be off (private mode, blocked site data): the choice then lasts
-// for the visit only.
-function storedLang() {
-  try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
-}
-
-function saveLang(lang) {
-  try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* noop */ }
+/** / and /en/ switch in place; on any other address (404) a language is a link to its page. */
+export function switchesInPlace(path) {
+  return typeof path === 'string' && /^\/(en\/?)?$/.test(path);
 }
 
 /**
@@ -60,22 +48,22 @@ export async function initI18n() {
   // Before the locale is fetched: the year does not wait for the network.
   setFooterYear();
 
-  // Opening /en/ is not a choice: the saved language stays for the next visit to /.
-  currentLang = pickLang(storedLang(), navigator.language, location.pathname);
+  currentLang = languageOfAddress(location.pathname);
 
   await loadLocale(currentLang);
   applyAll();
 
   // The language menu is the family chrome's (chrome.js opens and closes it).
-  // Its items are links to / and /en/, but the page switches in place instead
-  // of loading again, and the address follows.
+  // Its items are links to / and /en/. On those two pages the switch happens in
+  // place instead of loading again (what was typed stays), and the address
+  // follows; anywhere else the link is followed.
   document.querySelectorAll('#lang-menu [data-lang]').forEach((item) => {
     item.addEventListener('click', async (event) => {
+      if (!switchesInPlace(location.pathname)) return;
       event.preventDefault();
       const lang = item.dataset.lang;
       if (!LANGS.includes(lang) || lang === currentLang) return;
       currentLang = lang;
-      saveLang(currentLang);
       const next = pathForLang(location.pathname, currentLang);
       if (next) history.replaceState(null, '', next + location.search + location.hash);
       await loadLocale(currentLang);
