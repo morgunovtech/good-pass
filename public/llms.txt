@@ -20,6 +20,7 @@ Good Pass explains password strength instead of just colouring a bar: it scores 
 - **Breach check**: the browser hashes the password with SHA-1 and sends only the first 5 hex characters of the hash. The server asks Have I Been Pwned (`api.pwnedpasswords.com`) for every hash with that prefix, and the match happens in the browser. The server keeps each HIBP answer in memory for 24 hours, by prefix.
 - **Analysis**: the password is sent over HTTPS to the site's own Cloudflare Pages Function (`/api/v1/analyze`), used for that one response, and never logged or stored. Each analysis writes one log line with the password's length, entropy, score and language — never the password. A generated password goes to the analyzer like a typed one.
 - **History** lives only in the page's memory (nothing is written to the browser's storage; gone on reload) and can be cleared in one click.
+- **In the browser** the page stores two settings (`localStorage`): the chosen theme (`theme-preference`) and the language picked in the menu (`lang-preference`).
 - No accounts. The Content-Security-Policy allows scripts and API calls only to the site itself; the design system's styles and fonts load from https://s.morgunov.tech.
 
 ## API
@@ -33,7 +34,7 @@ Two `POST` endpoints, JSON in and out:
 
 ## Languages
 
-Russian and English: the interface, the analysis the API returns and the generator's word lists. The address names the language: https://good-pass.morgunov.tech/ is Russian, https://good-pass.morgunov.tech/en/ English.
+Russian and English: the interface, the analysis the API returns and the generator's word lists. The address names the language: https://good-pass.morgunov.tech/ is Russian, https://good-pass.morgunov.tech/en/ English. A visitor who opens `/` is moved to the language picked in the menu, else to English when the browser lists it before Russian; `/en/` opens in English for everyone.
 
 ## Links
 

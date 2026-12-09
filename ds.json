@@ -2,20 +2,23 @@
   "origin": "https://s.morgunov.tech",
   "root": "public",
   "files": {
-    "ds/v1/chrome.js": "1730f2ec",
-    "ds/v1/theme-init.js": "df0df637",
-    "ds/v1/USAGE.md": "f6dad179",
+    "ds/v1/chrome.js": "ba57f476",
+    "ds/v1/theme-init.js": "c4e64a6b",
+    "ds/v1/lang-init.js": "465e2063",
+    "ds/v1/USAGE.md": "ebb4f6af",
     "kit/v1/ds-sync.mjs": "70eb95a1",
-    "kit/v1/ds-lint.mjs": "3b6e56d8",
-    "kit/v1/chrome-check.mjs": "807c563c",
-    "kit/v1/edge.js": "51a37059"
+    "kit/v1/ds-lint.mjs": "d802b096",
+    "kit/v1/chrome-check.mjs": "7df76051",
+    "kit/v1/edge.js": "51a37059",
+    "kit/v1/locale-page.js": "b11ac497"
   },
   "paths": {
     "ds/v1/USAGE.md": "scripts/ds/USAGE.md",
     "kit/v1/ds-sync.mjs": "scripts/ds-sync.mjs",
     "kit/v1/ds-lint.mjs": "scripts/ds-lint.mjs",
     "kit/v1/chrome-check.mjs": "scripts/chrome-check.mjs",
-    "kit/v1/edge.js": "functions/_lib/edge.js"
+    "kit/v1/edge.js": "functions/_lib/edge.js",
+    "kit/v1/locale-page.js": "functions/_lib/locale-page.js"
   },
   "links": {
     "ds/v1/fonts.css": "499be680",

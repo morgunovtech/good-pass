@@ -8,7 +8,8 @@ import { onRequestPost as breachCheck } from '../functions/api/v1/breach-check.j
 import { onRequest as englishPageFunction } from '../functions/en/index.js';
 import { onRequest as sitemapFunction } from '../functions/sitemap.xml.js';
 import { onRequest as middleware, technicalHostRedirect } from '../functions/_middleware.js';
-import { englishPage, EN } from '../src/englishPage.js';
+import { EN } from '../functions/_lib/en.js';
+import { localePage } from '../functions/_lib/locale-page.js';
 import { clearCache } from '../src/breachCheck.js';
 import { app } from '../src/server.js';
 
@@ -206,11 +207,13 @@ describe('Pages Function: GET /en/', () => {
     assetsAsked = [];
   });
 
+  // The rewrite is the family's locale-page.js; `missing` names a tag of the head it no longer
+  // finds in this page.
   it('finds every tag it rewrites in index.html', () => {
-    assert.deepEqual(englishPage(indexHtml).missing, []);
+    assert.deepEqual(localePage(indexHtml, EN).missing, []);
   });
 
-  it('serves index.html with English link-preview tags and the static headers', async () => {
+  it('serves index.html with the English head and the static headers', async () => {
     const { res } = await call('/en/');
     assert.equal(res.status, 200);
     assert.deepEqual(assetsAsked, ['https://good-pass.morgunov.tech/']);
@@ -229,10 +232,30 @@ describe('Pages Function: GET /en/', () => {
     assert.equal(meta(head, 'og:locale'), 'en_US');
     assert.match(meta(head, 'og:image'), /\/og-image-en\.png$/);
     await assertPreviewPng(meta(head, 'og:image'));
-    // Only the JSON-LD block and the page body may stay Russian on /en/.
+    assert.equal(meta(head, 'og:image:alt'), EN.imageAlt);
+    assert.equal(meta(head, 'og:locale:alternate'), 'ru_RU', 'the other language is the alternate');
+    assert.match(head, new RegExp(`<title data-i18n="meta_title">${EN.title}</title>`));
     const tags = head.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '').match(/<(meta|title)[^>]*>[^<]*/g);
     for (const tag of tags) assert.doesNotMatch(tag, /[а-яё]/i, tag);
+    // The description of the JSON-LD block is in the language of the page (the owner's decision
+    // of 2026-12-09); its url is the one address of the service and stays.
+    const jsonLd = (page) => JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(page)[1]);
+    const [en, ru] = [jsonLd(head), jsonLd(indexHtml)];
+    assert.equal(en.description, EN.description);
+    assert.equal(en.url, 'https://good-pass.morgunov.tech/');
+    assert.deepEqual({ ...en, description: ru.description }, ru, 'nothing else in the block changes');
+    // The body is not rewritten: the page's script puts it into English.
     assert.equal(html.slice(head.length), indexHtml.slice(indexHtml.indexOf('</head>')), 'only the head changes');
+  });
+
+  it('changes nothing in the head but the tags of the language', async () => {
+    const lines = (page) => page.slice(0, page.indexOf('</head>')).split('\n');
+    const [was, is] = [lines(indexHtml), lines(await (await call('/en/')).res.text())];
+    assert.equal(is.length, was.length);
+    const changed = was.filter((line, i) => line !== is[i]).map((line) => line.trim());
+    const named = [/^<html lang=/, /^<title /, /^<meta name="description"/, /^<link rel="canonical"/, /^<meta property="og:(title|description|url|image|image:alt|locale|locale:alternate)"/, /^"description": /];
+    assert.equal(changed.length, 12, changed.join('\n'));
+    for (const line of changed) assert.ok(named.some((tag) => tag.test(line)), line);
   });
 
   it('uses the English title the page sets for itself', async () => {
@@ -338,7 +361,7 @@ describe('Pages middleware: the technical host redirects', () => {
     await walk(new URL('../functions/', import.meta.url), '');
     assert.ok(paths.includes('/api/v1/analyze') && paths.includes('/sitemap.xml'), paths.join(' '));
     for (const path of paths) assert.ok(matches(path), `${path} reaches Functions`);
-    for (const path of ['/app.js', '/styles.css', '/locales/en.json', '/og-image.png', '/sw.js', '/probe-64k.bin']) {
+    for (const path of ['/app.js', '/styles.css', '/locales/en.json', '/og-image.png', '/sw.js', '/probe-64k.bin', '/ds/v1/lang-init.js', '/ds/v1/chrome.js']) {
       assert.ok(!matches(path), `${path} is served without a Function`);
     }
   });
@@ -506,6 +529,8 @@ describe('Pages static files', () => {
       }
       assert.deepEqual([...html.matchAll(/data-theme-value="([a-z-]+)"/g)].map((m) => m[1]), ['light', 'dark', 'auto', 'high-contrast']);
       assert.deepEqual([...html.matchAll(/class="v4-menu-item v4-lang-link"[^>]*data-lang="([a-z]+)"/g)].map((m) => m[1]), ['ru', 'en']);
+      // chrome.js remembers the language of a clicked a.v4-lang-link by its hreflang («lang-preference»).
+      assert.deepEqual([...html.matchAll(/<a class="v4-menu-item v4-lang-link"[^>]*\shref="([^"]+)" hreflang="([a-z]+)"/g)].map((m) => [m[1], m[2]]), [['/', 'ru'], ['/en/', 'en']]);
       assert.ok(html.indexOf('v4-dropdown v4-lang') < html.indexOf('v4-dropdown v4-theme'), 'language, then theme at the edge');
       // fonts → tokens → base → components from the design system's origin, pinned by content hash.
       const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)].map((m) => m[1]);
@@ -519,21 +544,67 @@ describe('Pages static files', () => {
     });
   }
 
-  // The two scripts are the family's files, copies pinned in ds.json (scripts/ds-sync.mjs --check
+  // The three scripts are the family's files, copies pinned in ds.json (scripts/ds-sync.mjs --check
   // in CI compares the bytes): the address a page loads one from names the hash of the copy, and
-  // the service worker caches the same addresses.
+  // the service worker caches the same addresses. lang-init.js acts on «/» only, so the 404 page
+  // does not load it.
   it('the chrome scripts are loaded by the hash of the copy ds.json pins', async () => {
-    const { files } = JSON.parse(await readFile(new URL('../ds.json', import.meta.url), 'utf8'));
+    const { files, paths, pages } = JSON.parse(await readFile(new URL('../ds.json', import.meta.url), 'utf8'));
     const sw = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
-    for (const name of ['chrome.js', 'theme-init.js']) {
+    for (const [name, loadedBy] of [['chrome.js', ['index.html', '404.html']], ['theme-init.js', ['index.html', '404.html']], ['lang-init.js', ['index.html']]]) {
       const bytes = await readFile(new URL(`../public/ds/v1/${name}`, import.meta.url));
       const hash = createHash('sha1').update(bytes).digest('hex').slice(0, 8);
       assert.equal(files[`ds/v1/${name}`], hash, `ds.json pins ${name}`);
+      assert.equal(paths[`ds/v1/${name}`], undefined, `${name} stays at the layer's own place, where its ?v= pin is followed`);
       assert.ok(sw.includes(`'/ds/v1/${name}?v=${hash}'`), `sw.js caches ${name} at its pinned address`);
-      for (const page of ['index.html', '404.html']) {
+      for (const page of loadedBy) {
+        assert.ok(pages.includes(`public/${page}`), `ds-sync moves the pins of ${page}`);
         assert.ok((await readFile(new URL(`../public/${page}`, import.meta.url), 'utf8')).includes(`/ds/v1/${name}?v=${hash}"`), `${page}: ${name}`);
       }
     }
+  });
+
+  // The language of «/» (ds/v1/USAGE.md, «Language»): the family's lang-init.js moves a reader
+  // who opened «/» to the language picked in the menu, else the browser's. It reads the page's
+  // own hreflang lines, so it stands after them in the <head>, and without defer or async: the
+  // move happens before the first paint. The script itself is tested where it is written.
+  it('index.html loads lang-init.js in the head, after the hreflang lines it reads', async () => {
+    const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+    const head = html.slice(0, html.indexOf('</head>'));
+    const tags = [...head.matchAll(/<script[^>]*\ssrc="\/ds\/v1\/lang-init\.js\?v=[0-9a-f]{8}"[^>]*><\/script>/g)];
+    assert.equal(tags.length, 1);
+    assert.equal(tags[0][0].replace(/\?v=[0-9a-f]{8}/, ''), '<script data-cfasync="false" src="/ds/v1/lang-init.js"></script>');
+    const hreflang = [...head.matchAll(/<link rel="alternate" hreflang="([a-z-]+)"/g)];
+    assert.deepEqual(hreflang.map((m) => m[1]), ['ru', 'en', 'x-default']);
+    assert.ok(hreflang.at(-1).index < tags[0].index, 'after the last hreflang line');
+    assert.doesNotMatch(await readFile(new URL('../public/404.html', import.meta.url), 'utf8'), /lang-init\.js/);
+  });
+
+  it('the Express server serves the layer\'s scripts, lang-init.js among them, under the page\'s CSP', async () => {
+    for (const name of ['lang-init.js', 'theme-init.js', 'chrome.js']) {
+      const res = await fetch(`${baseUrl}/ds/v1/${name}?v=00000000`);
+      assert.equal(res.status, 200, name);
+      assert.match(res.headers.get('content-type'), /javascript/, name);
+      assert.equal(await res.text(), await readFile(new URL(`../public/ds/v1/${name}`, import.meta.url), 'utf8'), name);
+      // A script of the page's own origin: script-src 'self' lets it run, nothing to add.
+      assert.match(res.headers.get('content-security-policy'), /script-src 'self'(;|$)/);
+    }
+  });
+
+  // The one key for the language is the family's «lang-preference» (chrome.js writes it,
+  // lang-init.js reads it). The page's own scripts store nothing in the browser, read no browser
+  // language, move no one and do not stop the click chrome.js hears at the document: a second
+  // rule here would fight the layer's.
+  it('the page\'s own scripts leave the stored language and the move to the layer', async () => {
+    const dir = new URL('../public/', import.meta.url);
+    for (const file of (await readdir(dir)).filter((f) => f.endsWith('.js'))) {
+      const js = await readFile(new URL(file, dir), 'utf8');
+      for (const own of ['localStorage', 'sessionStorage', 'document.cookie', 'navigator.language', 'location.replace', 'location.assign', 'location.href =', 'stopPropagation', 'stopImmediatePropagation']) {
+        assert.ok(!js.includes(own), `${file}: ${own}`);
+      }
+    }
+    assert.match(await readFile(new URL('ds/v1/chrome.js', dir), 'utf8'), /localStorage\.setItem\('lang-preference', link\.getAttribute\('hreflang'\)\)/);
+    assert.match(await readFile(new URL('ds/v1/lang-init.js', dir), 'utf8'), /localStorage\.getItem\('lang-preference'\)/);
   });
 
   // The footer is the family's, to the letter: name · year · the build mark (the version, a link

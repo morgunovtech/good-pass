@@ -6,7 +6,8 @@ import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 
 import { handleAnalyze, handleBreachCheck } from './api.js';
-import { englishPage } from './englishPage.js';
+import { EN } from '../functions/_lib/en.js';
+import { localePage } from '../functions/_lib/locale-page.js';
 import { langFromAcceptLanguage, messagesFor, resolveLang } from './i18n/index.js';
 import { log } from './log.js';
 
@@ -56,8 +57,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// /en/: the page with English link-preview tags, as the Pages Function in
-// functions/en/ serves it in production; /en redirects there.
+// /en/: the page with the English <head>, as the Pages Function in functions/en/
+// serves it in production (the same locale-page.js, the same words); /en redirects there.
 app.get('/en', async (req, res, next) => {
   if (!req.path.endsWith('/')) {
     res.redirect(301, `/en/${new URL(req.originalUrl, 'http://localhost').search}`);
@@ -66,7 +67,7 @@ app.get('/en', async (req, res, next) => {
   try {
     const html = await readFile(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
     res.setHeader('Cache-Control', 'no-store');
-    res.type('html').send(englishPage(html).html);
+    res.type('html').send(localePage(html, EN).html);
   } catch (err) {
     next(err);
   }
