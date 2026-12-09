@@ -31,6 +31,9 @@ jobs:
       - run: node scripts/ds-sync.mjs --check
       - run: node scripts/ds-lint.mjs
       - run: node scripts/chrome-check.mjs
+      # public/en/index.html is what the tool builds today from public/index.html and the English
+      # words: a change of the page or of a word without --write fails here.
+      - run: node scripts/locale-pages.mjs --check
       # Same tests as `npm test`, plus an lcov report for SonarCloud.
       - run: npm run test:coverage
       - name: SonarCloud scan

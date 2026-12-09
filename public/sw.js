@@ -1,4 +1,4 @@
-const CACHE_NAME = 'goodpass-v20';
+const CACHE_NAME = 'goodpass-v21';
 const STATIC_ASSETS = [
   '/',
   '/en/',

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<!-- Built from public/index.html by scripts/locale-pages.mjs: change that page or the words of the language, never this file. -->
+<html lang="en" data-theme="auto">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The theme before first paint (see theme-init.js). -->
+    <script src="/ds/v1/theme-init.js?v=c4e64a6b"></script>
+    <title data-i18n="meta_title">Good Pass — password strength check</title>
+    <meta name="description" content="Explains password strength: entropy, crack time, a k-anonymous breach check, a generator and a memory trainer." />
+    <!-- The owner hides the site from search engines while it is not ready (2026-11-25): the same
+         noindex as the X-Robots-Tag in _headers. /en/ inherits it (the rewrite of its head leaves
+         this tag alone). Remove it together with that header line to be indexed again. -->
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href="https://good-pass.morgunov.tech/en/" />
+    <!-- /en/ is the same page in English: public/en/index.html, built from this one by scripts/locale-pages.mjs. -->
+    <link rel="alternate" hreflang="ru" href="https://good-pass.morgunov.tech/" />
+    <link rel="alternate" hreflang="en" href="https://good-pass.morgunov.tech/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://good-pass.morgunov.tech/" />
+    <!-- The language of «/»: a reader who came from a page of this site stays; anyone else
+         gets the first language of the browser that has an hreflang line above — so the script
+         stands after those lines, without defer. Nothing is stored. /en/ is never moved from;
+         a crawler is not moved. -->
+    <script data-cfasync="false" src="/ds/v1/lang-init.js?v=8094fba9"></script>
+    <meta property="og:title" content="Good Pass — password strength check" />
+    <meta property="og:description" content="Explains password strength: entropy, crack time, a k-anonymous breach check, a generator and a memory trainer." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://good-pass.morgunov.tech/en/" />
+    <meta property="og:image" content="https://good-pass.morgunov.tech/og-image-en.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Good Pass — password strength check" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="ru_RU" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- Yandex Webmaster ownership of good-pass.morgunov.tech (Google verifies the whole
+         morgunov.tech domain by DNS). -->
+    <meta name="yandex-verification" content="a06067ed9ce010f7" />
+    <!-- Structured data for search engines and AI assistants. A JSON data block, not a script:
+         the browser never runs it, so the CSP's script-src does not apply. The author is the
+         Person of s.morgunov.tech's own JSON-LD (the same @id). -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Good Pass",
+        "url": "https://good-pass.morgunov.tech/",
+        "description": "Explains password strength: entropy, crack time, a k-anonymous breach check, a generator and a memory trainer.",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "Any",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "inLanguage": [
+          "ru",
+          "en"
+        ],
+        "sameAs": "https://github.com/morgunovtech/good-pass",
+        "author": {
+          "@type": "Person",
+          "@id": "https://s.morgunov.tech/#person",
+          "name": "Семён Моргунов",
+          "alternateName": "Semyon Morgunov",
+          "url": "https://s.morgunov.tech/"
+        }
+      }
+    </script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23d9531e'/><text x='16' y='23' font-family='monospace' font-size='20' text-anchor='middle' fill='%2314110d'>G</text></svg>" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#edeae5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)" />
+    <!-- morgunov.tech design system v1 from its canonical origin; ?v= are content
+         hashes (see ds/v1/USAGE.md in about-me-page). Load order: fonts → tokens →
+         base → components; components.css carries the family chrome (the bar, the
+         language and theme menus, the buttons, the footer). -->
+    <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/fonts.css?v=499be680" />
+    <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/tokens.css?v=50fa198d" />
+    <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/base.css?v=03b78c6e" />
+    <link rel="stylesheet" href="https://s.morgunov.tech/ds/v1/components.css?v=998bd07f" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="v4-page">
+    <a href="#main" class="skip-link" data-i18n="skip_nav">Skip to main content</a>
+
+    <!-- History sidebar -->
+    <aside id="history-sidebar" class="history-sidebar" aria-label="Check history" data-i18n-label="aria_history">
+      <div class="history-header">
+        <h2 data-i18n="history_title">History</h2>
+        <div class="history-actions">
+          <button class="v4-btn v4-btn--sm btn-icon" id="btn-clear-history" aria-label="Clear" data-i18n-label="history_clear">&#x2715;</button>
+          <button class="v4-btn v4-btn--sm btn-icon" id="btn-toggle-history" aria-label="Close" data-i18n-label="aria_close">&#x2715;</button>
+        </div>
+      </div>
+      <ul id="history-list" class="history-list"></ul>
+    </aside>
+
+    <div class="v4-root">
+      <!-- The family chrome of morgunov.tech (ds/v1/USAGE.md in about-me-page, "Service chrome"):
+           the bar with the service mark, the language and theme menus. The markup is the guide's;
+           chrome.js runs the menus and the theme, i18n.js puts the words in the page's language. -->
+      <header class="v4-bar" id="top">
+        <a class="v4-service" href="https://s.morgunov.tech/"><span class="v4-service-family">morgunov.tech</span><span class="v4-service-sep" aria-hidden="true">/</span><span class="v4-service-name">Good Pass</span></a>
+        <div class="v4-bar-right">
+          <div class="v4-dropdown v4-lang">
+            <button class="v4-bar-btn v4-lang-btn" type="button" aria-haspopup="menu" aria-controls="lang-menu" id="lang-toggle" aria-label="EN — change language"><span id="lang-code">EN</span><svg class="v4-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button>
+            <div class="v4-menu" id="lang-menu" role="menu" aria-labelledby="lang-toggle">
+              <a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="false" href="/" hreflang="ru" lang="ru" data-lang="ru">Русский</a>
+              <a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="true" href="/en/" hreflang="en" lang="en" data-lang="en">English</a>
+            </div>
+          </div>
+          <div class="v4-dropdown v4-theme">
+            <button class="v4-icon-btn" type="button" aria-haspopup="menu" aria-controls="theme-menu" id="theme-toggle" aria-label="Change colour theme" data-i18n-label="chrome_change_theme">
+              <svg class="v4-icon-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"></circle><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.5 3.5l1.4 1.4M11.1 11.1l1.4 1.4M3.5 12.5l1.4-1.4M11.1 4.9l1.4-1.4"></path></svg>
+              <svg class="v4-icon-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 9A6 6 0 1 1 7 2.5a4.5 4.5 0 0 0 6.5 6.5z"></path></svg>
+              <svg class="v4-icon-contrast" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 2v12a6 6 0 0 0 0-12z" fill="currentColor"></path></svg>
+            </button>
+            <div class="v4-menu v4-theme-menu" id="theme-menu" role="menu" aria-labelledby="theme-toggle">
+              <button class="v4-menu-item v4-theme-btn" type="button" role="menuitemradio" data-theme-value="light" aria-checked="false" data-i18n="theme_light">Light</button>
+              <button class="v4-menu-item v4-theme-btn" type="button" role="menuitemradio" data-theme-value="dark" aria-checked="false" data-i18n="theme_dark">Dark</button>
+              <button class="v4-menu-item v4-theme-btn" type="button" role="menuitemradio" data-theme-value="auto" aria-checked="false" data-i18n="theme_auto">Auto</button>
+              <button class="v4-menu-item v4-theme-btn" type="button" role="menuitemradio" data-theme-value="high-contrast" aria-checked="false" data-i18n="theme_high_contrast">High contrast</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+    <main id="main" class="layout" aria-labelledby="page-title">
+      <!-- Main tabs -->
+      <nav class="main-tabs" aria-label="Mode" data-i18n-label="aria_mode">
+        <button class="v4-btn v4-btn--sm main-tab active" data-main-tab="analyzer" data-i18n="tab_analyzer">Analyzer</button>
+        <button class="v4-btn v4-btn--sm main-tab" data-main-tab="generator" data-i18n="tab_generator">Generator</button>
+        <button class="v4-btn v4-btn--sm btn-icon btn-history-toggle" id="btn-toggle-history-outer" aria-label="Open history" data-i18n-label="aria_open_history">&#x23F3;</button>
+      </nav>
+
+      <!-- ANALYZER PANEL -->
+      <section id="panel-analyzer" class="hero">
+        <header>
+          <h1 id="page-title" data-i18n="page_title">Make your password truly strong</h1>
+          <p data-i18n="page_desc">Enter a password to learn how long it would take to crack, what habits make protection stronger, and how to avoid common mistakes.</p>
+        </header>
+        <form class="password-form" autocomplete="off">
+          <label for="password-input" data-i18n="label_password">Your password</label>
+          <div class="input-wrapper">
+            <input id="password-input" name="password" type="password" maxlength="128" placeholder="E.g., Storm-Ocean#2045" data-i18n-placeholder="placeholder_password" autocomplete="new-password" />
+            <button type="button" class="v4-btn v4-btn--sm toggle-visibility" id="toggle-visibility" aria-label="Show password" data-i18n-label="aria_show_password" aria-pressed="false" data-i18n="btn_show">Show</button>
+            <div class="inline-strength-bar" id="inline-bar"></div>
+          </div>
+          <div class="password-actions">
+            <p id="strength-label" class="strength-label" role="status" aria-live="polite" data-i18n="status_empty">Enter a password to begin.</p>
+            <div class="action-buttons">
+              <button type="button" class="v4-btn v4-btn--sm btn-action" id="generate-password" data-i18n="btn_generate">Generate</button>
+              <button type="button" class="v4-btn v4-btn--sm btn-action" id="copy-password" aria-label="Copy password" data-i18n-label="aria_copy_password" hidden data-i18n="btn_copy">Copy</button>
+              <button type="button" class="v4-btn v4-btn--sm btn-action" id="btn-train" data-i18n="btn_train">Trainer</button>
+              <button type="button" class="v4-btn v4-btn--sm btn-action" id="btn-export" data-i18n="btn_export">Export PNG</button>
+            </div>
+          </div>
+          <!-- Badges row -->
+          <div class="badges-row">
+            <span id="breach-badge" class="badge" hidden></span>
+            <span id="nist-badge" class="badge" hidden></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- ANALYSIS -->
+      <section class="analysis" aria-live="polite">
+        <div class="meter" role="img" aria-label="Strength meter" data-i18n-label="aria_meter">
+          <div class="meter-fill" data-strength="0"></div>
+        </div>
+        <div class="stats">
+          <div class="stat">
+            <h2 data-i18n="stat_score">Strength score</h2>
+            <p class="stat-value" id="score">&mdash;</p>
+          </div>
+          <div class="stat">
+            <h2 data-i18n="stat_time">Crack time</h2>
+            <p class="stat-value" id="time">&mdash;</p>
+            <p class="stat-sub" data-i18n="stat_time_desc">Brute-force model at 1 billion guesses per second.</p>
+          </div>
+          <div class="stat">
+            <h2 data-i18n="stat_entropy">Entropy</h2>
+            <p class="stat-value" id="entropy">&mdash;</p>
+            <p class="stat-sub" data-i18n="stat_entropy_desc">Higher entropy bits mean harder to guess.</p>
+          </div>
+        </div>
+        <div class="lists">
+          <article>
+            <h2 data-i18n="list_strengths">What's already good</h2>
+            <ul id="strengths" class="list"></ul>
+          </article>
+          <article>
+            <h2 data-i18n="list_weaknesses">What to improve</h2>
+            <ul id="weaknesses" class="list"></ul>
+          </article>
+        </div>
+        <!-- Recommendations -->
+        <div id="recommendations" class="recommendations" hidden>
+          <h2 data-i18n="recommendations_title">Try this instead</h2>
+          <div id="recommendations-list" class="recommendations-list"></div>
+        </div>
+      </section>
+
+      <!-- GENERATOR PANEL -->
+      <section id="panel-generator" class="generator-panel" hidden>
+        <h2 data-i18n="tab_generator">Generator</h2>
+        <div class="gen-tabs">
+          <button class="v4-btn v4-btn--sm gen-tab active" data-gen-tab="random" data-i18n="gen_tab_random">Random</button>
+          <button class="v4-btn v4-btn--sm gen-tab" data-gen-tab="passphrase" data-i18n="gen_tab_passphrase">Memorable</button>
+        </div>
+
+        <!-- Random mode -->
+        <div id="gen-random" class="gen-mode">
+          <div class="gen-control">
+            <label for="gen-length" data-i18n="gen_length">Length</label>
+            <input type="range" id="gen-length" min="8" max="64" value="20" />
+            <span id="gen-length-value">20</span>
+          </div>
+          <div class="gen-toggles">
+            <label><input type="checkbox" id="gen-upper" checked /> <span data-i18n="gen_upper">Uppercase A–Z</span></label>
+            <label><input type="checkbox" id="gen-lower" checked /> <span data-i18n="gen_lower">Lowercase a–z</span></label>
+            <label><input type="checkbox" id="gen-digits" checked /> <span data-i18n="gen_digits">Digits 0–9</span></label>
+            <label><input type="checkbox" id="gen-symbols" checked /> <span data-i18n="gen_symbols">Symbols !@#$</span></label>
+          </div>
+        </div>
+
+        <!-- Passphrase mode -->
+        <div id="gen-passphrase" class="gen-mode" hidden>
+          <div class="gen-control">
+            <label for="gen-words" data-i18n="gen_words">Word count</label>
+            <input type="range" id="gen-words" min="3" max="6" value="4" />
+            <span id="gen-words-value">4</span>
+          </div>
+          <div class="gen-control">
+            <label for="gen-separator" data-i18n="gen_separator">Separator</label>
+            <select id="gen-separator">
+              <option value="hyphen" data-i18n="sep_hyphen">Hyphen (-)</option>
+              <option value="dot" data-i18n="sep_dot">Dot (.)</option>
+              <option value="underscore" data-i18n="sep_underscore">Underscore (_)</option>
+              <option value="space" data-i18n="sep_space">Space</option>
+            </select>
+          </div>
+          <div class="gen-control">
+            <label for="gen-theme" data-i18n="gen_theme">Dictionary theme</label>
+            <select id="gen-theme">
+              <option value="default" data-i18n="wordlist_default">General</option>
+              <option value="nature" data-i18n="wordlist_nature">Nature</option>
+              <option value="space" data-i18n="wordlist_space">Space</option>
+              <option value="food" data-i18n="wordlist_food">Food</option>
+              <option value="animals" data-i18n="wordlist_animals">Animals</option>
+              <option value="mythology" data-i18n="wordlist_mythology">Mythology</option>
+            </select>
+          </div>
+          <div class="gen-toggles">
+            <label><input type="checkbox" id="gen-capitalize" checked /> <span data-i18n="gen_capitalize">Capitalize words</span></label>
+            <label><input type="checkbox" id="gen-numbers" checked /> <span data-i18n="gen_numbers">Numbers between words</span></label>
+          </div>
+        </div>
+
+        <p id="mnemonic-tip" class="mnemonic-tip" hidden></p>
+
+        <div class="gen-actions">
+          <button class="v4-btn v4-btn-primary" id="btn-generate" data-i18n="btn_generate">Generate</button>
+          <button class="v4-btn v4-btn--sm btn-action" id="btn-regenerate" data-i18n="btn_regenerate">Again</button>
+          <button class="v4-btn v4-btn--sm btn-action" id="btn-batch" data-i18n="btn_batch">5 more passwords</button>
+        </div>
+        <ul id="batch-results" class="batch-results" hidden></ul>
+      </section>
+
+      <!-- FAQ -->
+      <section class="faq" aria-label="FAQ">
+        <h2 data-i18n="faq_title">FAQ</h2>
+        <details class="faq-item"><summary data-i18n="faq_q1">What is password entropy?</summary><p data-i18n="faq_a1">Entropy measures password unpredictability in bits. More bits mean more combinations an attacker must try. A password with 80 bits of entropy requires 2^80 attempts — about a quintillion combinations.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q2">How does brute-force work?</summary><p data-i18n="faq_a2">Brute-force tries every possible character combination. Modern GPUs can check billions of hashes per second. Our service models an attack at 1 billion guesses/sec.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q3">What is a dictionary attack?</summary><p data-i18n="faq_a3">A dictionary attack uses lists of common passwords from real breaches. Databases like RockYou contain millions of passwords. If yours is in such a list, it will be cracked in seconds.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q4">Why use a password manager?</summary><p data-i18n="faq_a4">A password manager generates and stores unique complex passwords for every service. You only need to remember one master password. This solves the password reuse problem.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q5">What is two-factor authentication (2FA)?</summary><p data-i18n="faq_a5">2FA adds a second layer of protection: besides a password, you confirm login with a code from SMS, an app (TOTP), or a physical key (FIDO2). Even if the password is stolen, the account stays protected.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q6">What are passkeys?</summary><p data-i18n="faq_a6">Passkeys are a modern password replacement based on public-key cryptography (FIDO2/WebAuthn). Login uses device biometrics or PIN. Passkeys cannot be phished.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q7">What does NIST SP 800-63B recommend?</summary><p data-i18n="faq_a7">NIST recommends: minimum 8 characters (15+ is better), checking against breach lists, banning sequences and repetitions, and NOT requiring mandatory password changes without cause.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q8">What are rainbow tables?</summary><p data-i18n="faq_a8">Rainbow tables are precomputed hash tables for fast reverse password lookup. Defense: using a salt (random addition) during hashing makes rainbow tables useless.</p></details>
+      </section>
+
+      <!-- Education -->
+      <section class="education" aria-label="What makes a password strong" data-i18n-label="aria_education">
+        <article class="education-card">
+          <h2 data-i18n="edu_good_title">What makes a good password?</h2>
+          <ul>
+            <li data-i18n="edu_good_1">Length of 12–16 characters or more.</li>
+            <li data-i18n="edu_good_2">Mixed case, digits, and convenient special characters.</li>
+            <li data-i18n="edu_good_3">A phrase that's easy to picture but hard to guess.</li>
+            <li data-i18n="edu_good_4">Unique for each site + a password manager.</li>
+          </ul>
+        </article>
+        <article class="education-card">
+          <h2 data-i18n="edu_bad_title">What weakens a password?</h2>
+          <ul>
+            <li data-i18n="edu_bad_1">Key sequences and patterns like «qwerty123».</li>
+            <li data-i18n="edu_bad_2">Repeated characters or obvious letter-to-number substitutions.</li>
+            <li data-i18n="edu_bad_3">Birthdays, names, favorite teams, and other personal data.</li>
+            <li data-i18n="edu_bad_4">Reusing the same password across services.</li>
+          </ul>
+        </article>
+      </section>
+
+      <p class="page-note" data-i18n="footer_text">Remember passwords as phrases, add rare characters, and use a password manager — that way you keep both convenience and security.</p>
+    </main>
+
+    <footer class="v4-foot">
+      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.8.0</a></span>
+      <span class="v4-foot-privacy" data-i18n="footer_privacy">The password is not logged or stored</span>
+    </footer>
+    </div>
+
+    <!-- Trainer modal -->
+    <div id="trainer-modal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 data-i18n="trainer_title">Memory Trainer</h2>
+          <button class="v4-btn v4-btn--sm btn-icon" id="trainer-close" aria-label="Close" data-i18n-label="aria_close">&times;</button>
+        </div>
+        <p class="trainer-display" id="trainer-display"></p>
+        <div id="trainer-chars" class="trainer-chars"></div>
+        <input type="text" id="trainer-input" class="trainer-input" placeholder="Type the password from memory" data-i18n-placeholder="trainer_placeholder" aria-label="Type the password from memory" data-i18n-label="trainer_placeholder" autocomplete="off" />
+        <p id="trainer-result" class="trainer-result"></p>
+        <button class="v4-btn v4-btn--sm btn-action" id="trainer-reveal" data-i18n="trainer_reveal">Show answer</button>
+      </div>
+    </div>
+
+    <!-- The family chrome's script: a copy of https://s.morgunov.tech/ds/v1/chrome.js kept on
+         this origin (the CSP allows scripts from here only). -->
+    <script src="/ds/v1/chrome.js?v=95d19695" defer></script>
+    <script type="module" src="/app.js"></script>
+    <script src="/sw-register.js" defer></script>
+  </body>
+</html>

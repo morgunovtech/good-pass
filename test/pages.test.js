@@ -2,14 +2,15 @@ import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import nodePath from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { onRequestPost as analyze } from '../functions/api/v1/analyze.js';
 import { onRequestPost as breachCheck } from '../functions/api/v1/breach-check.js';
-import { onRequest as englishPageFunction } from '../functions/en/index.js';
 import { onRequest as sitemapFunction } from '../functions/sitemap.xml.js';
 import { onRequest as middleware, technicalHostRedirect } from '../functions/_middleware.js';
-import { EN } from '../functions/_lib/en.js';
-import { localePage } from '../functions/_lib/locale-page.js';
+import { build, checkFindings, rewrite } from '../scripts/locale-pages.mjs';
+import { bodyRules, pages } from '../scripts/locales.mjs';
 import { clearCache } from '../src/breachCheck.js';
 import { app } from '../src/server.js';
 
@@ -171,86 +172,82 @@ const meta = (html, key) => {
   return found[1];
 };
 
-describe('Pages Function: GET /en/', () => {
-  const CSP = "default-src 'self'";
+// /en/ is a file, public/en/index.html: a whole page in English, built before deploy by the
+// family's scripts/locale-pages.mjs from public/index.html and scripts/locales.mjs (the words of
+// public/locales/en.json). No Function rewrites a page while it is served.
+describe('The English page, /en/: a built file', () => {
   let indexHtml;
-  let assetsAsked;
-  const env = {
-    ASSETS: {
-      fetch: async (url) => {
-        assetsAsked.push(String(url));
-        return new Response(indexHtml, {
-          headers: {
-            'Content-Type': 'text/html; charset=utf-8',
-            'Content-Security-Policy': CSP,
-            'X-Robots-Tag': 'noindex',
-            ETag: '"index"'
-          }
-        });
-      }
-    }
-  };
-  const call = (path, method = 'GET') => {
-    let nextCalled = false;
-    const next = async () => {
-      nextCalled = true;
-      return new Response('next');
-    };
-    const request = new Request(`https://good-pass.morgunov.tech${path}`, { method });
-    return englishPageFunction({ request, env, next }).then((res) => ({ res, nextCalled }));
-  };
+  let enHtml;
+  let en;
+  let ru;
+  const headOf = (page) => page.slice(0, page.indexOf('</head>'));
+  const unescape = (value) => value.replaceAll('&lt;', '<').replaceAll('&quot;', '"').replaceAll('&amp;', '&');
 
   before(async () => {
     indexHtml = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
-  });
-  beforeEach(() => {
-    assetsAsked = [];
-  });
-
-  // The rewrite is the family's locale-page.js; `missing` names a tag of the head it no longer
-  // finds in this page.
-  it('finds every tag it rewrites in index.html', () => {
-    assert.deepEqual(localePage(indexHtml, EN).missing, []);
+    enHtml = await readFile(new URL('../public/en/index.html', import.meta.url), 'utf8');
+    en = JSON.parse(await readFile(new URL('../public/locales/en.json', import.meta.url), 'utf8'));
+    ru = JSON.parse(await readFile(new URL('../public/locales/ru.json', import.meta.url), 'utf8'));
   });
 
-  it('serves index.html with the English head and the static headers', async () => {
-    const { res } = await call('/en/');
-    assert.equal(res.status, 200);
-    assert.deepEqual(assetsAsked, ['https://good-pass.morgunov.tech/']);
-    assert.equal(res.headers.get('content-security-policy'), CSP);
-    assert.equal(res.headers.get('x-robots-tag'), 'noindex', 'the site-wide noindex comes along');
-    assert.equal(res.headers.get('etag'), null, 'not the ETag of the Russian page');
-    const html = await res.text();
-    const head = html.slice(0, html.indexOf('</head>'));
+  // What `node scripts/locale-pages.mjs --check` says in CI.
+  it('is what the tool builds today from index.html and the English words', async () => {
+    const root = fileURLToPath(new URL('..', import.meta.url));
+    const { findings, pages } = await build(nodePath.join(root, 'ds.json'));
+    assert.deepEqual(findings, []);
+    assert.deepEqual(pages.map((page) => [page.lang, page.file, page.missing]), [['en', 'public/en/index.html', []]]);
+    assert.deepEqual(checkFindings(root, pages), [], 'run node scripts/locale-pages.mjs --write');
+    assert.equal(pages[0].html, enHtml);
+    assert.match(enHtml, /^<!DOCTYPE html>\n<!-- Built from public\/index\.html by scripts\/locale-pages\.mjs: /);
+    const manifest = JSON.parse(await readFile(new URL('../ds.json', import.meta.url), 'utf8'));
+    assert.deepEqual(manifest.locales, { page: 'public/index.html', words: 'scripts/locales.mjs' });
+    // ds-sync moves the ?v= pins of the built page with those of the first one; the lint and the
+    // chrome check read it like any page.
+    for (const list of [manifest.pages, manifest.lint.text, manifest.chrome.pages]) assert.ok(list.includes('public/en/index.html'));
+  });
+
+  it('no Function rewrites a page: functions/ holds the API, the sitemap answer and the middleware', async () => {
+    const files = (await readdir(new URL('../functions/', import.meta.url), { recursive: true })).filter((name) => name.endsWith('.js'));
+    assert.deepEqual(files.toSorted((x, y) => x.localeCompare(y)), ['_lib/edge.js', '_middleware.js', 'api/v1/analyze.js', 'api/v1/breach-check.js', 'sitemap.xml.js']);
+  });
+
+  it('has the English head, and stays out of search engines', () => {
+    const head = headOf(enHtml);
+    const page = pages.en;
     assert.match(head, /<html lang="en" data-theme="auto">/);
-    assert.equal(meta(head, 'robots'), 'noindex', 'the rewrite leaves the robots meta alone');
+    assert.equal(meta(head, 'robots'), 'noindex', 'the built page keeps the robots meta');
     assert.match(head, /<link rel="canonical" href="https:\/\/good-pass\.morgunov\.tech\/en\/" \/>/);
+    assert.match(head, /<link rel="alternate" hreflang="en" href="https:\/\/good-pass\.morgunov\.tech\/en\/" \/>/);
     assert.equal(meta(head, 'og:url'), 'https://good-pass.morgunov.tech/en/');
-    assert.equal(meta(head, 'og:title'), EN.title);
-    assert.equal(meta(head, 'og:description'), EN.description);
-    assert.equal(meta(head, 'description'), EN.description);
+    assert.equal(meta(head, 'og:title'), page.title);
+    assert.equal(meta(head, 'og:description'), page.description);
+    assert.equal(meta(head, 'description'), page.description);
     assert.equal(meta(head, 'og:locale'), 'en_US');
     assert.match(meta(head, 'og:image'), /\/og-image-en\.png$/);
-    await assertPreviewPng(meta(head, 'og:image'));
-    assert.equal(meta(head, 'og:image:alt'), EN.imageAlt);
+    assert.equal(meta(head, 'og:image:alt'), page.imageAlt);
     assert.equal(meta(head, 'og:locale:alternate'), 'ru_RU', 'the other language is the alternate');
-    assert.match(head, new RegExp(`<title data-i18n="meta_title">${EN.title}</title>`));
+    assert.match(head, new RegExp(`<title data-i18n="meta_title">${page.title}</title>`));
+    // The English title is the one the page sets for itself.
+    assert.equal(page.title, en.meta_title);
     const tags = head.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '').match(/<(meta|title)[^>]*>[^<]*/g);
     for (const tag of tags) assert.doesNotMatch(tag, /[а-яё]/i, tag);
     // The description of the JSON-LD block is in the language of the page (the owner's decision
     // of 2026-12-09); its url is the one address of the service and stays.
-    const jsonLd = (page) => JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(page)[1]);
-    const [en, ru] = [jsonLd(head), jsonLd(indexHtml)];
-    assert.equal(en.description, EN.description);
-    assert.equal(en.url, 'https://good-pass.morgunov.tech/');
-    assert.deepEqual({ ...en, description: ru.description }, ru, 'nothing else in the block changes');
-    // The body is not rewritten: the page's script puts it into English.
-    assert.equal(html.slice(head.length), indexHtml.slice(indexHtml.indexOf('</head>')), 'only the head changes');
+    const jsonLd = (html) => JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]);
+    const [built, first] = [jsonLd(head), jsonLd(indexHtml)];
+    assert.equal(built.description, page.description);
+    assert.equal(built.url, 'https://good-pass.morgunov.tech/');
+    assert.deepEqual({ ...built, description: first.description }, first, 'nothing else in the block changes');
   });
 
-  it('changes nothing in the head but the tags of the language', async () => {
-    const lines = (page) => page.slice(0, page.indexOf('</head>')).split('\n');
-    const [was, is] = [lines(indexHtml), lines(await (await call('/en/')).res.text())];
+  it('the preview card of /en/ is a 1200×630 PNG', async () => {
+    await assertPreviewPng(meta(headOf(enHtml), 'og:image'));
+  });
+
+  it('changes nothing in the head but the tags of the language', () => {
+    const lines = (page) => headOf(page).split('\n');
+    // The built page has one line more: the note of its origin, after the doctype.
+    const [was, is] = [lines(indexHtml), lines(enHtml).filter((line) => !line.startsWith('<!-- Built from '))];
     assert.equal(is.length, was.length);
     const changed = was.filter((line, i) => line !== is[i]).map((line) => line.trim());
     const named = [/^<html lang=/, /^<title /, /^<meta name="description"/, /^<link rel="canonical"/, /^<meta property="og:(title|description|url|image|image:alt|locale|locale:alternate)"/, /^"description": /];
@@ -258,34 +255,54 @@ describe('Pages Function: GET /en/', () => {
     for (const line of changed) assert.ok(named.some((tag) => tag.test(line)), line);
   });
 
-  it('uses the English title the page sets for itself', async () => {
-    const en = JSON.parse(await readFile(new URL('../public/locales/en.json', import.meta.url), 'utf8'));
-    assert.equal(EN.title, en.meta_title);
+  it('the body is in English: every marked word is the dictionary\'s', () => {
+    const body = enHtml.slice(enHtml.indexOf('</head>'));
+    let words = 0;
+    for (const [, , key, text] of body.matchAll(/<([a-z][a-z0-9]*)\b[^>]*\sdata-i18n="([^"]+)"[^>]*>([^<]*)<\/\1>/g)) {
+      assert.equal(unescape(text), en[key], key);
+      words += 1;
+    }
+    // Every element the first page marks was found: none holds markup the rule would skip.
+    assert.equal(words, indexHtml.slice(indexHtml.indexOf('</head>')).match(/\sdata-i18n="/g).length);
+    for (const [mark, name] of [['data-i18n-label', 'aria-label'], ['data-i18n-placeholder', 'placeholder']]) {
+      const tags = body.match(new RegExp(`<[^>]*\\s${mark}="[^"]+"[^>]*>`, 'g'));
+      assert.ok(tags.length > 0, mark);
+      for (const tag of tags) {
+        const key = new RegExp(`\\s${mark}="([^"]+)"`).exec(tag)[1];
+        assert.equal(unescape(new RegExp(`\\s${name}="([^"]*)"`).exec(tag)[1]), en[key], key);
+      }
+    }
+    // The bar: the button shows and names the language, the menu marks it.
+    assert.match(body, new RegExp(`id="lang-toggle" aria-label="EN — ${en.chrome_change_language}"><span id="lang-code">EN</span>`));
+    assert.deepEqual([...body.matchAll(/role="menuitemradio" aria-checked="true" href="([^"]+)" hreflang="([a-z]+)"/g)].map((m) => m.slice(1)), [['/en/', 'en']]);
+    // A reader without JavaScript reads no Russian there: only the author's name in the JSON-LD
+    // and «Русский» in the language menu — a language named in its own words, lang="ru".
+    const russian = enHtml.replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((line) => /[а-яё]/i.test(line)).map((line) => line.trim());
+    assert.deepEqual(russian, ['"name": "Семён Моргунов",', '<a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="false" href="/" hreflang="ru" lang="ru" data-lang="ru">Русский</a>'], russian.join('\n'));
   });
 
-  it('redirects /en to /en/, query included', async () => {
-    const { res } = await call('/en?ref=linkedin');
-    assert.equal(res.status, 301);
-    assert.equal(res.headers.get('location'), 'https://good-pass.morgunov.tech/en/?ref=linkedin');
+  it('every word the page marks is in both dictionaries; a missing one stops the build', () => {
+    const keys = [...indexHtml.matchAll(/\sdata-i18n(?:-label|-placeholder)?="([^"]+)"/g)].map((m) => m[1]);
+    for (const key of keys) assert.ok(typeof en[key] === 'string' && typeof ru[key] === 'string', key);
+    const { page_title: gone, ...rest } = en;
+    assert.ok(gone);
+    assert.throws(() => rewrite(indexHtml, bodyRules(rest)), /public\/locales\/en\.json has no «page_title»/);
+    assert.deepEqual(rewrite(indexHtml, bodyRules(en)).missing, []);
+    assert.deepEqual(rewrite('<p>no marks</p>', bodyRules(en)).missing.length, 3, 'a page that lost its marks is reported, not passed');
+    assert.throws(() => rewrite('<input data-i18n-placeholder="placeholder_password">', bodyRules(en)), /has no placeholder/);
   });
 
-  it('answers HEAD and leaves other methods to the next handler', async () => {
-    assert.equal((await call('/en/', 'HEAD')).res.status, 200);
-    const { res, nextCalled } = await call('/en/', 'POST');
-    assert.ok(nextCalled);
-    assert.equal(await res.text(), 'next');
-  });
-
-  it('the Express server serves /en/ the same way', async () => {
+  it('the Express server serves the same file, and /en moves to /en/ with its query', async () => {
     const server = app.listen(0);
     try {
       await new Promise((resolve) => server.once('listening', resolve));
       const base = `http://localhost:${server.address().port}`;
-      const viaExpress = await fetch(`${base}/en/`);
-      assert.equal(viaExpress.status, 200);
-      assert.ok(viaExpress.headers.get('content-security-policy'));
-      const { res } = await call('/en/');
-      assert.equal(await viaExpress.text(), await res.text());
+      const served = await fetch(`${base}/en/`);
+      assert.equal(served.status, 200);
+      assert.ok(served.headers.get('content-security-policy'));
+      assert.equal(served.headers.get('x-robots-tag'), 'noindex');
+      assert.equal(served.headers.get('cache-control'), 'no-store', 'a page is never cached, like /');
+      assert.equal(await served.text(), enHtml);
       const redirect = await fetch(`${base}/en?ref=linkedin`, { redirect: 'manual' });
       assert.equal(redirect.status, 301);
       assert.equal(redirect.headers.get('location'), '/en/?ref=linkedin');
@@ -348,7 +365,7 @@ describe('Pages middleware: the technical host redirects', () => {
     // A rule is a path where * stands for any rest of it.
     const rules = routes.include.map((rule) => new RegExp(`^${rule.replaceAll('.', '\\.').replaceAll('*', '.*')}$`));
     const matches = (path) => rules.some((rule) => rule.test(path));
-    // The two pages, and the address of every Function file (functions/en/index.js is /en).
+    // The two pages (files; the middleware gives them X-Build), and the address of every Function file.
     const paths = ['/', '/en/'];
     const walk = async (dir, prefix) => {
       for (const entry of await readdir(dir, { withFileTypes: true })) {
