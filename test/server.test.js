@@ -56,7 +56,8 @@ describe('HTTP API', () => {
     assert.ok(res.headers['x-content-type-options']);
     assert.equal(res.headers['x-frame-options'], 'DENY');
     assert.ok(res.headers['content-security-policy']);
-    assert.ok(res.headers['referrer-policy']);
+    // same-origin, never no-referrer: lang-init.js keeps a reader on «/» by the referrer of the site's own pages.
+    assert.equal(res.headers['referrer-policy'], 'same-origin');
   });
 
   it('CSP includes worker-src for service worker', async () => {

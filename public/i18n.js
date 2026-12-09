@@ -7,8 +7,9 @@ let strings = {};
  * morgunov.tech page: /en/ and everything under it is English, anything else
  * Russian. This script asks nothing else. Which of the two a reader who opened
  * «/» lands on is decided before it runs, by the family's lang-init.js in the
- * <head>: the language picked in the menu (the «lang-preference» key), else
- * the browser's; a link to /en/ opens in English for everyone.
+ * <head>: a reader who came from a page of this site stays, anyone else gets
+ * the browser's language; a link to /en/ opens in English for everyone. No
+ * language is stored.
  */
 export function languageOfAddress(path) {
   return typeof path === 'string' && /^\/en(\/|$)/.test(path) ? 'en' : 'ru';
@@ -23,6 +24,20 @@ export function pathForLang(path, lang) {
   if (typeof path !== 'string' || !/^\/(en\/?)?$/.test(path)) return null;
   const next = lang === 'en' ? '/en/' : '/';
   return next === path ? null : next;
+}
+
+/**
+ * 1.7.0 stored the language picked in the menu under «lang-preference» for a
+ * day. Nothing writes the key now, and lang-init.js still reads it (for the
+ * site that does remember), so what is left of it is removed at start: a
+ * reader would be held on a language the menu can no longer change.
+ */
+export function forgetStoredLanguage(scope = globalThis) {
+  try {
+    scope.localStorage.removeItem('lang-preference');
+  } catch {
+    // No storage, or one that refuses: there is nothing to remove.
+  }
 }
 
 /** / and /en/ switch in place; on any other address (404) a language is a link to its page. */
@@ -49,6 +64,7 @@ function setFooterYear() {
 export async function initI18n() {
   // Before the locale is fetched: the year does not wait for the network.
   setFooterYear();
+  forgetStoredLanguage();
 
   currentLang = languageOfAddress(location.pathname);
 
@@ -58,9 +74,9 @@ export async function initI18n() {
   // The language menu is the family chrome's (chrome.js opens and closes it).
   // Its items are links to / and /en/. On those two pages the switch happens in
   // place instead of loading again (what was typed stays), and the address
-  // follows; anywhere else the link is followed. The choice is remembered by
-  // chrome.js, which hears the same click at the document («lang-preference»):
-  // the event is not stopped here, and this file keeps no key of its own.
+  // follows; anywhere else the link is followed, and the referrer it carries
+  // is what keeps the reader on «/» (lang-init.js). The choice is stored
+  // nowhere: the address is all that keeps it.
   document.querySelectorAll('#lang-menu [data-lang]').forEach((item) => {
     item.addEventListener('click', async (event) => {
       if (!switchesInPlace(location.pathname)) return;

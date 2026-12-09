@@ -529,7 +529,7 @@ describe('Pages static files', () => {
       }
       assert.deepEqual([...html.matchAll(/data-theme-value="([a-z-]+)"/g)].map((m) => m[1]), ['light', 'dark', 'auto', 'high-contrast']);
       assert.deepEqual([...html.matchAll(/class="v4-menu-item v4-lang-link"[^>]*data-lang="([a-z]+)"/g)].map((m) => m[1]), ['ru', 'en']);
-      // chrome.js remembers the language of a clicked a.v4-lang-link by its hreflang («lang-preference»).
+      // A language link is a plain link with its hreflang: no rel, so the page it opens gets the referrer.
       assert.deepEqual([...html.matchAll(/<a class="v4-menu-item v4-lang-link"[^>]*\shref="([^"]+)" hreflang="([a-z]+)"/g)].map((m) => [m[1], m[2]]), [['/', 'ru'], ['/en/', 'en']]);
       assert.ok(html.indexOf('v4-dropdown v4-lang') < html.indexOf('v4-dropdown v4-theme'), 'language, then theme at the edge');
       // fonts → tokens → base → components from the design system's origin, pinned by content hash.
@@ -565,7 +565,7 @@ describe('Pages static files', () => {
   });
 
   // The language of «/» (ds/v1/USAGE.md, «Language»): the family's lang-init.js moves a reader
-  // who opened «/» to the language picked in the menu, else the browser's. It reads the page's
+  // who opened «/» to the browser's language, unless they came from a page of this site. It reads the page's
   // own hreflang lines, so it stands after them in the <head>, and without defer or async: the
   // move happens before the first paint. The script itself is tested where it is written.
   it('index.html loads lang-init.js in the head, after the hreflang lines it reads', async () => {
@@ -591,20 +591,41 @@ describe('Pages static files', () => {
     }
   });
 
-  // The one key for the language is the family's «lang-preference» (chrome.js writes it,
-  // lang-init.js reads it). The page's own scripts store nothing in the browser, read no browser
-  // language, move no one and do not stop the click chrome.js hears at the document: a second
-  // rule here would fight the layer's.
-  it('the page\'s own scripts leave the stored language and the move to the layer', async () => {
+  // No language is stored (the owner, 2026-12-09): the theme is the one key the page keeps. The
+  // page's own scripts write nothing to the browser, read no browser language, move no one and do
+  // not stop the click: a second rule here would fight the layer's. The one touch of storage is
+  // the removal of what 1.7.0 wrote, which lang-init.js would otherwise still obey.
+  it('no script of the page stores a language', async () => {
     const dir = new URL('../public/', import.meta.url);
     for (const file of (await readdir(dir)).filter((f) => f.endsWith('.js'))) {
       const js = await readFile(new URL(file, dir), 'utf8');
-      for (const own of ['localStorage', 'sessionStorage', 'document.cookie', 'navigator.language', 'location.replace', 'location.assign', 'location.href =', 'stopPropagation', 'stopImmediatePropagation']) {
+      for (const own of ['sessionStorage', 'document.cookie', 'navigator.language', 'location.replace', 'location.assign', 'location.href =', 'stopPropagation', 'stopImmediatePropagation']) {
         assert.ok(!js.includes(own), `${file}: ${own}`);
       }
+      const storage = [...js.matchAll(/localStorage\.\w+/g)].map((m) => m[0]);
+      assert.deepEqual(storage, file === 'i18n.js' ? ['localStorage.removeItem'] : [], file);
     }
-    assert.match(await readFile(new URL('ds/v1/chrome.js', dir), 'utf8'), /localStorage\.setItem\('lang-preference', link\.getAttribute\('hreflang'\)\)/);
-    assert.match(await readFile(new URL('ds/v1/lang-init.js', dir), 'utf8'), /localStorage\.getItem\('lang-preference'\)/);
+    const chrome = await readFile(new URL('ds/v1/chrome.js', dir), 'utf8');
+    assert.doesNotMatch(chrome, /lang-preference/);
+    assert.deepEqual([...chrome.matchAll(/localStorage\.setItem\(([^,]+),/g)].map((m) => m[1]), ['THEME_PREFERENCE_KEY']);
+  });
+
+  // The language of «/» without storage: lang-init.js leaves a reader who came from a page of this
+  // origin where they are, and learns it from document.referrer. So the site's own pages must
+  // send one to themselves — same-origin, never no-referrer — in production and locally, and a
+  // language link carries no rel that would withhold it.
+  it('the pages send the referrer lang-init.js reads to their own origin only', async () => {
+    const script = await readFile(new URL('../public/ds/v1/lang-init.js', import.meta.url), 'utf8');
+    assert.match(script, /document\.referrer/);
+    assert.match(script, /location\.origin/);
+    const headers = await readFile(new URL('../public/_headers', import.meta.url), 'utf8');
+    assert.deepEqual([...headers.matchAll(/^\s*Referrer-Policy: (\S+)$/gm)].map((m) => m[1]), ['same-origin']);
+    assert.match(await readFile(new URL('../src/server.js', import.meta.url), 'utf8'), /setHeader\('Referrer-Policy', 'same-origin'\)/);
+    for (const page of ['index.html', '404.html']) {
+      const html = await readFile(new URL(`../public/${page}`, import.meta.url), 'utf8');
+      for (const [link] of html.matchAll(/<a class="v4-menu-item v4-lang-link"[^>]*>/g)) assert.doesNotMatch(link, /\srel=/, page);
+      assert.doesNotMatch(html, /<meta name="referrer"/, page);
+    }
   });
 
   // The footer is the family's, to the letter: name · year · the build mark (the version, a link

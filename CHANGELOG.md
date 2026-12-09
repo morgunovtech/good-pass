@@ -2,6 +2,20 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.7.1 — 2026-12-09
+
+The page stores no language. 1.7.0 had started to keep the language picked in the menu in `localStorage` the same day; the owner decided the services of the family remember the theme and nothing else. A reader with an English browser who opens `/` is still met in English.
+
+- **Nothing is written.** The family's `chrome.js` (s.morgunov.tech v4.21.1) no longer stores the language of a clicked link. The browser keeps one key for the page again: `theme-preference`.
+- **The language of `/` without storage.** `lang-init.js` leaves a reader who came to `/` from a page of this site where they are — they followed a link to `/`, so `/` is their choice — and moves anyone else to the browser's first language the page has. The switch in the bar still happens in place on `/` and `/en/`; «Русский» on the 404 page, or opened in a new tab, is a link whose referrer keeps `/` Russian.
+- **`Referrer-Policy` is `same-origin`**, not `no-referrer` (`public/_headers`, `src/server.js`): the rule above reads the referrer the site's own pages send to themselves. Another site still gets no referrer from the page.
+- **The price.** The pick holds while the visit lasts. `/` opened anew — a bookmark, a typed address, a reload of a visit that began at `/en/` from outside — follows the browser again.
+- **What 1.7.0 stored is removed.** At start the page deletes `lang-preference` (`forgetStoredLanguage` in `public/i18n.js`, under try/catch): the family's script still reads that key — for s.morgunov.tech, which does remember — and a value left behind would hold `/` on a language the menu can no longer change.
+- **The layer moved** to the files of s.morgunov.tech v4.21.1: `chrome.js`, `lang-init.js`, the guide, `scripts/ds-lint.mjs` (a `;` inside `url(…)` no longer ends a rule; «caps are never mono» weighs every family a selector sets) and `scripts/chrome-check.mjs` (a menu's toggle is its first direct child with `aria-controls`). The service worker cache is `goodpass-v20`.
+- **Tests**: no script of the page writes a key, and the one touch of storage is that removal; `chrome.js` writes the theme only; `Referrer-Policy` is `same-origin` in both servers and no language link carries a `rel`; the stored value is removed and the theme stays.
+
+Not checked on a device: iOS/Safari and Android/Chrome. `document.referrer` and `Referrer-Policy: same-origin` behave the same in both engines; the checks ran in Chromium.
+
 ## 1.7.0 — 2026-12-09
 
 A reader who opens https://good-pass.morgunov.tech/ with an English browser is met in English again, and the language picked in the menu is remembered. 1.6.0 had made the address the only thing that names the language; the owner called the result — an English reader met in Russian at `/` — a regression. The address still names the language of a page: only `/` moves anyone.

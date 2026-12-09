@@ -40,7 +40,8 @@ const apiLimiter = rateLimit({
 
 // Security headers.
 app.use((req, res, next) => {
-  res.setHeader('Referrer-Policy', 'no-referrer');
+  // same-origin, as public/_headers: lang-init.js reads the referrer of the site's own pages.
+  res.setHeader('Referrer-Policy', 'same-origin');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Permissions-Policy', 'interest-cohort=()');
