@@ -2,6 +2,18 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.12.0 — 2026-12-15
+
+The Uzbek page gets its own share card and a large word list, and the empty band above the generator is gone.
+
+- **The share card of `/uz/` is Uzbek:** `public/og-image-uz.png`, a render of the family template's card `goodpass-uz` («Parol mustahkamligini tekshirish»), named by `og:image` in `scripts/locales.mjs`; `og:image:alt` is the page's `meta_title`, the words on the card. `public/og-image.png` and `public/og-image-en.png` are rendered again from the current template (the committed ones were older renders).
+- **A large Uzbek word list:** `public/words/uz.txt`, 7,776 words, 12.9 bits a word where the five themes together gave 8.6. The words of 3–9 Latin letters found in the most articles of the Uzbek Wikipedia dump `uzwiki-20261201` (CC BY-SA 4.0, so the list is too; its first line names the source), without oʻ/gʻ or apostrophes, names, months, Russian and international loanwords, fragments, unpleasant words and the three the analyzer reads as common passwords. The default list of `/uz/` is this one; offline before the first visit `/uz/` falls back to its own themes, never to the Russian list (`generator.js`). The FAQ answers on passphrases name it in all three languages; the Uzbek ones are Tilmoch's translation again, where 1.10.0 had corrected them by hand for the themes.
+- **The Uzbek food theme has no Russian drinks:** Mors, Kisel and Sbiten are now Sharbat, Chalop and Shinni.
+- **No empty band above the generator.** The analysis section stayed in the layout while it was hidden (only transparent), so about 390 px of empty space — 600 on a phone — stood between the tabs and the generator. It is out of the layout until a password is analysed and fades in from there (`styles.css`).
+- **The generator tab has an address:** `#generator`, as the Protection tab has `#guide`; the analyzer is the page without one. The skip link (`#main`) no longer switches tabs. The logic is `public/lib/tabs.js`, tested in `test/tabs.test.js`; the pictures of `scripts/shots.mjs` take `/#generator` at 1280 and 375 and `/uz/#generator` at 375.
+- The version is 1.12.0 in `package.json`, `package-lock.json`, `src/log.js` and the footers; the service worker cache is `goodpass-v26` and caches `lib/tabs.js`, `words/uz.txt` and `lib/i18n/uz.js`, which 1.10.0 left out.
+- **Tests:** the Uzbek card (the address, the alt, a 1200×630 PNG), the Uzbek list (7,776 words, no word twice, lowercase Latin, the license line, no word the analyzer flags when capitalised with any digit after it), no Russian drinks in the themes, the tab addresses.
+
 ## 1.11.0 — 2026-12-15
 
 A third tab, «Защита» / Protection: how to protect an account, from a password to post-quantum encryption, in six steps — each with why it matters, what to do right now, what it costs, sources, and a small exercise. Links to a step: `#guide`, `#guide-twofa`, `#guide-recovery`, `#guide-passkeys`, `#guide-keys`, `#guide-quantum`.

@@ -24,8 +24,8 @@ const pendingLists = new Map();
 /**
  * The large passphrase list of a language: public/words/<lang>.txt, or the
  * Russian one for a language with neither a list nor themes of its own. Null
- * for a language with themes only (Uzbek) and while it cannot be had (offline
- * before the first visit): the generator then uses the themes together.
+ * while it cannot be had (offline before the first visit): the generator then
+ * uses the themes together.
  */
 export function loadWords(lang = getLang()) {
   if (largeLists.has(lang)) return Promise.resolve(largeLists.get(lang));
@@ -36,14 +36,11 @@ export function loadWords(lang = getLang()) {
   return pendingLists.get(lang);
 }
 
-// The languages with a large list in public/words/. Another language with its
-// own themes (Uzbek) takes them together, never the Russian list: a passphrase
-// in the page's own language.
-const LARGE_LISTS = new Set(['ru', 'en']);
-
+// Every page language (ru, en, uz) has a large list in public/words/ and themes
+// of its own. Without its list a language with themes takes them together, never
+// the Russian list: a passphrase in the page's own language.
 async function fetchWords(lang) {
-  if (!LARGE_LISTS.has(lang) && WORDLISTS[lang]) return null;
-  for (const code of [lang, 'ru']) {
+  for (const code of WORDLISTS[lang] ? [lang] : [lang, 'ru']) {
     try {
       const res = await fetch(`/words/${code}.txt`);
       if (!res.ok) continue;
@@ -72,7 +69,7 @@ function themeLists(lang) {
 async function currentList() {
   const theme = settings.passphrase.theme;
   if (theme !== 'default') return themeLists(getLang())[theme] ?? (await loadWords());
-  // Without the large list, every theme together (400 different words).
+  // Without the large list, every theme together (400 different words in each language).
   return (await loadWords()) ?? [...new Set(Object.values(themeLists(getLang())).flat())];
 }
 

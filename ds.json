@@ -120,6 +120,22 @@
         ]
       },
       {
+        "name": "generator",
+        "path": "/#generator",
+        "widths": [
+          1280,
+          375
+        ]
+      },
+      {
+        "name": "uz-generator",
+        "path": "/uz/#generator",
+        "lang": "uz-UZ",
+        "widths": [
+          375
+        ]
+      },
+      {
         "name": "404",
         "path": "/no-such-page",
         "widths": [
