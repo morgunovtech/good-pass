@@ -136,8 +136,9 @@
     <main id="main" class="layout" aria-labelledby="page-title">
       <!-- Main tabs -->
       <nav class="main-tabs" aria-label="Mode" data-i18n-label="aria_mode">
-        <button class="v4-btn v4-btn--sm main-tab active" data-main-tab="analyzer" data-i18n="tab_analyzer">Analyzer</button>
-        <button class="v4-btn v4-btn--sm main-tab" data-main-tab="generator" data-i18n="tab_generator">Generator</button>
+        <button class="v4-btn v4-btn--sm main-tab active" data-main-tab="analyzer" aria-pressed="true" data-i18n="tab_analyzer">Analyzer</button>
+        <button class="v4-btn v4-btn--sm main-tab" data-main-tab="generator" aria-pressed="false" data-i18n="tab_generator">Generator</button>
+        <button class="v4-btn v4-btn--sm main-tab" data-main-tab="guide" aria-pressed="false" data-i18n="tab_guide">Protection</button>
         <button class="v4-btn v4-btn--sm btn-icon btn-history-toggle" id="btn-toggle-history-outer" aria-label="Open history" data-i18n-label="aria_open_history">&#x23F3;</button>
       </nav>
 
@@ -209,6 +210,7 @@
           <h2 data-i18n="recommendations_title">What to change in this password</h2>
           <div id="recommendations-list" class="recommendations-list"></div>
         </div>
+        <p class="analysis-next"><a href="#guide-twofa" data-i18n="g_next_from_analysis">A password is only the first step of protection. Next: the second sign-in step →</a></p>
       </section>
 
       <!-- GENERATOR PANEL -->
@@ -291,6 +293,364 @@
         <ul id="batch-results" class="batch-results" hidden></ul>
       </section>
 
+      <!-- PROTECTION PANEL: the guide in six steps, from the password to post-quantum cryptography.
+           Each step: why, a small exercise (public/guide.js, the logic in public/lib/guide.js — it
+           runs in the browser, sends nothing and stores nothing), what to do now, the cost, the
+           sources. #guide and #guide-<step> open this tab (app.js). -->
+      <section id="panel-guide" class="guide-panel" aria-labelledby="guide-title" hidden>
+        <header class="guide-head">
+          <h2 id="guide-title" data-i18n="g_title">Protecting your accounts: six steps</h2>
+          <p data-i18n="g_lead">From simple to advanced. Each step says why it matters, what to do right now and what it costs, and has a small exercise. Everything you click here stays in your browser.</p>
+        </header>
+        <nav class="guide-map" aria-label="Steps" data-i18n-label="g_map_label">
+          <ol>
+            <li><a href="#guide-password" data-guide-link="password" data-i18n="g_map_password">Password</a></li>
+            <li><a href="#guide-twofa" data-guide-link="twofa" data-i18n="g_map_twofa">Second sign-in step</a></li>
+            <li><a href="#guide-recovery" data-guide-link="recovery" data-i18n="g_map_recovery">Recovery and phishing</a></li>
+            <li><a href="#guide-passkeys" data-guide-link="passkeys" data-i18n="g_map_passkeys">Passkeys</a></li>
+            <li><a href="#guide-keys" data-guide-link="keys" data-i18n="g_map_keys">Hardware keys</a></li>
+            <li><a href="#guide-quantum" data-guide-link="quantum" data-i18n="g_map_quantum">Quantum computers</a></li>
+          </ol>
+          <p id="guide-progress" class="guide-progress" role="status" data-i18n="g_progress_start">Steps done: 0 of 6</p>
+        </nav>
+
+        <!-- Step 1: the password -->
+        <article class="guide-step" id="guide-password" aria-labelledby="g-password-title">
+          <p class="guide-level" data-i18n="g_level_1">Step 1 of 6 · the basics</p>
+          <h3 id="g-password-title" data-i18n="g_password_title">Password: long, and a different one for every site</h3>
+          <p data-i18n="g_password_why">Most break-ins start not with clever guessing but with a leak: one site loses its database, and the same password opens your other accounts. So what matters most is that a password is never reused.</p>
+          <p data-i18n="g_password_nist">The NIST standard (the US standards institute, whose rules are used as a basis worldwide) asks for 15 characters or more when the password is the only protection, and does not ask you to change it on a schedule — only after a leak.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_reuse_title">Try it: one password for everything</h4>
+            <p data-i18n="g_reuse_lead">Say you once signed up on a forum. Tick the accounts that use the same password, and see what happens when the forum is hacked.</p>
+            <fieldset class="guide-choices">
+              <legend data-i18n="g_reuse_legend">Same password as on the forum:</legend>
+              <label><input type="checkbox" data-reuse="mail" /> <span data-i18n="g_acc_mail">Email</span></label>
+              <label><input type="checkbox" data-reuse="telegram" /> <span data-i18n="g_acc_telegram">Telegram</span></label>
+              <label><input type="checkbox" data-reuse="bank" /> <span data-i18n="g_acc_bank">Bank</span></label>
+              <label><input type="checkbox" data-reuse="shop" /> <span data-i18n="g_acc_shop">Online shop</span></label>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="reuse-run" data-i18n="g_reuse_run">The forum is hacked</button>
+            </div>
+            <ul id="reuse-result" class="guide-result" aria-live="polite"></ul>
+            <p id="reuse-lesson" class="guide-lesson" hidden></p>
+          </div>
+          <h4 data-i18n="g_now">Do it now</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_password_do_1">Get a password manager — a safe for passwords that makes them up and remembers them for you: the one built into your phone and browser (Apple Passwords, Google Password Manager) or a separate one such as Bitwarden or Proton Pass.</li>
+            <li data-i18n="g_password_do_2">For your email and the manager itself, take a phrase of 5–6 random words: easy to remember, impossible to guess.</li>
+            <li data-i18n="g_password_do_3">Check your main password for leaks in the Analyzer: the password never leaves the browser, only the first 5 characters of its fingerprint go out.</li>
+            <li data-i18n="g_password_do_4">Change reused passwords, starting with email: everything else is recovered through it.</li>
+          </ol>
+          <div class="guide-actions">
+            <button type="button" class="v4-btn v4-btn--sm" id="guide-to-analyzer" data-i18n="g_to_analyzer">Check my password</button>
+            <button type="button" class="v4-btn v4-btn--sm" id="guide-to-generator" data-i18n="g_to_generator">Make a password</button>
+          </div>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Effort and cost</span> <span data-i18n="g_password_cost">Free, 15–30 minutes for the important ones. After that the manager does the work.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Sources</span> <a href="https://pages.nist.gov/800-63-4/sp800-63b/authenticators/" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4 (2025)</a> · <a href="https://haveibeenpwned.com/Passwords" target="_blank" rel="noopener noreferrer">Have I Been Pwned: Pwned Passwords</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="password" data-i18n="g_done">Mark as done</button>
+        </article>
+
+        <!-- Step 2: the second step of sign-in -->
+        <article class="guide-step" id="guide-twofa" aria-labelledby="g-twofa-title">
+          <p class="guide-level" data-i18n="g_level_2">Step 2 of 6 · easy</p>
+          <h3 id="g-twofa-title" data-i18n="g_twofa_title">The second sign-in step (2FA)</h3>
+          <p data-i18n="g_twofa_why">Two-factor sign-in, or 2FA, means that after the password a site asks for one more proof that it is you: a code or a confirmation on your phone. A stolen password alone is then not enough. The methods differ in strength.</p>
+          <ul class="guide-list">
+            <li data-i18n="g_twofa_sms">An SMS code is better than nothing but the weakest: your number can be moved to someone else’s SIM card (a SIM swap), and the codes go to the attacker. NIST lists SMS as a “restricted” method.</li>
+            <li data-i18n="g_twofa_app">An authenticator app (TOTP: Google Authenticator, Microsoft Authenticator, Aegis, 2FAS) — the codes are made on the phone itself and never pass through the mobile operator.</li>
+            <li data-i18n="g_twofa_push">A push confirmation is an “Is this you?” button in an app. Convenient, but dangerous if you tap “Yes” without looking.</li>
+            <li data-i18n="g_twofa_codes">Backup codes are 8–10 one-time codes for when the phone is lost. Print them or keep them in a password manager — not in the notes on the same phone.</li>
+          </ul>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_atk_title">Try it: you are the attacker</h4>
+            <p data-i18n="g_atk_lead">You have a stolen password to someone else’s account. Choose how the account is protected and see which attacks work.</p>
+            <fieldset class="guide-choices">
+              <legend data-i18n="g_atk_legend">The account’s second sign-in step:</legend>
+              <label><input type="radio" name="defence" value="none" checked /> <span data-i18n="g_def_none">None</span></label>
+              <label><input type="radio" name="defence" value="sms" /> <span data-i18n="g_def_sms">SMS code</span></label>
+              <label><input type="radio" name="defence" value="app" /> <span data-i18n="g_def_app">Authenticator app</span></label>
+              <label><input type="radio" name="defence" value="push" /> <span data-i18n="g_def_push">Push “Is this you?”</span></label>
+              <label><input type="radio" name="defence" value="key" /> <span data-i18n="g_def_key">Key or passkey</span></label>
+            </fieldset>
+            <table class="guide-table">
+              <thead><tr><th scope="col" data-i18n="g_atk_col_attack">Attack</th><th scope="col" data-i18n="g_atk_col_result">How it ended</th></tr></thead>
+              <tbody id="atk-body"></tbody>
+            </table>
+            <p id="atk-summary" class="guide-lesson" role="status"></p>
+          </div>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_totp_title">Watch: how an authenticator app works</h4>
+            <p data-i18n="g_totp_lead">During setup the phone and the site get one shared secret — the QR code hides it. From then on each of them works out the code from the secret and the current time, by the TOTP standard, without talking to each other. The secret here is a public sample — do not use it.</p>
+            <div class="totp">
+              <div class="totp-side">
+                <p class="guide-caption" data-i18n="g_totp_phone">Your phone</p>
+                <p id="totp-phone" class="totp-code">——— ———</p>
+              </div>
+              <div class="totp-side">
+                <p class="guide-caption" data-i18n="g_totp_server">The site’s server</p>
+                <p id="totp-server" class="totp-code">——— ———</p>
+              </div>
+            </div>
+            <progress id="totp-timer" class="totp-timer" max="30" value="30" aria-label="How long the code still lives" data-i18n-label="g_totp_timer"></progress>
+            <p id="totp-left" class="guide-note"></p>
+            <label class="guide-switch"><input type="checkbox" id="totp-offline" /> <span data-i18n="g_totp_offline">Turn off the phone’s internet</span></label>
+            <p id="totp-note" class="guide-lesson" aria-live="polite"></p>
+          </div>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_push_title">Try it: a storm of confirmations</h4>
+            <p data-i18n="g_push_lead">An attacker knows your password and keeps trying to sign in, hoping you get tired and tap “Yes”. You are not signing in anywhere right now.</p>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="push-start" data-i18n="g_push_start">Start</button>
+            </div>
+            <div id="push-box" class="push-box" hidden>
+              <p id="push-count" class="guide-caption"></p>
+              <p class="push-head" data-i18n="g_push_head">Is this you signing in?</p>
+              <p id="push-where" class="guide-note"></p>
+              <div class="guide-actions">
+                <button type="button" class="v4-btn v4-btn--sm" id="push-yes" data-i18n="g_push_yes">Yes, it’s me</button>
+                <button type="button" class="v4-btn v4-btn--sm" id="push-no" data-i18n="g_push_no">No</button>
+              </div>
+            </div>
+            <p id="push-result" class="guide-lesson" role="status"></p>
+            <p data-i18n="g_push_tip">Good services show a number on the sign-in screen and ask you to type it on the phone — then “Yes” cannot be tapped without looking.</p>
+          </div>
+          <h4 data-i18n="g_now">Do it now</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_twofa_do_1">Turn on the second step for email first, then Telegram (Settings → Privacy and Security → Two-Step Verification), your bank and social networks.</li>
+            <li data-i18n="g_twofa_do_2">Where you can, choose an authenticator app instead of SMS.</li>
+            <li data-i18n="g_twofa_do_3">Keep the backup codes somewhere other than the phone.</li>
+            <li data-i18n="g_twofa_do_4">If you are not signing in and the phone asks “Is this you?”, answer “No” and change the password.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Effort and cost</span> <span data-i18n="g_twofa_cost">Free, 5 minutes per service. The one nuisance: reaching for the phone when you sign in on a new device.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Sources</span> <a href="https://pages.nist.gov/800-63-4/sp800-63b/authenticators/" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4 (2025)</a> · <a href="https://www.rfc-editor.org/rfc/rfc6238" target="_blank" rel="noopener noreferrer">RFC 6238 (TOTP)</a> · <a href="https://telegram.org/faq#q-how-does-2-step-verification-work" target="_blank" rel="noopener noreferrer">Telegram FAQ: 2-Step Verification</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="twofa" data-i18n="g_done">Mark as done</button>
+        </article>
+
+        <!-- Step 3: recovery and phishing -->
+        <article class="guide-step" id="guide-recovery" aria-labelledby="g-recovery-title">
+          <p class="guide-level" data-i18n="g_level_3">Step 3 of 6 · a habit</p>
+          <h3 id="g-recovery-title" data-i18n="g_recovery_title">Recovery and phishing: don’t lose it, don’t give it away</h3>
+          <p data-i18n="g_recovery_why">Accounts are lost in two ways. Either you can’t get in yourself: the phone is lost, the number changed. Or you gave the way in away — typed the password and the code on a fake page. That is phishing: a fake bank, mail service or friend that lures out your details.</p>
+          <p data-i18n="g_recovery_rule">The main rule is to look at the address. The owner of a site is named by the last two words before the first slash: for accounts.google.com.secure-login.site it is secure-login.site, not Google at all.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_cards_title">Try it: spot the fake</h4>
+            <p data-i18n="g_cards_lead">Eight messages and pages. Decide for each one: real or fake. The examples are for practice, and the addresses in them are not links.</p>
+            <div class="phish-card">
+              <p id="card-count" class="guide-caption"></p>
+              <p id="card-kind" class="guide-note"></p>
+              <p id="card-from" class="guide-note"></p>
+              <p id="card-text" class="phish-text"></p>
+              <p id="card-address" class="phish-address"></p>
+            </div>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="card-real" data-i18n="g_card_real">Real</button>
+              <button type="button" class="v4-btn v4-btn--sm" id="card-fake" data-i18n="g_card_fake">Fake</button>
+              <button type="button" class="v4-btn v4-btn--sm" id="card-next" data-i18n="g_card_next" hidden>Next</button>
+            </div>
+            <p id="card-verdict" class="guide-lesson" aria-live="polite"></p>
+          </div>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_rec_title">Check: could you get your account back?</h4>
+            <p data-i18n="g_rec_lead">Tick what your main account — your email — already has.</p>
+            <fieldset class="guide-choices guide-choices--column">
+              <legend data-i18n="g_rec_legend">I already have:</legend>
+              <label><input type="checkbox" data-recovery="codes" /> <span data-i18n="g_rec_q_codes">Backup codes kept somewhere other than the phone</span></label>
+              <label><input type="checkbox" data-recovery="contacts" /> <span data-i18n="g_rec_q_contacts">A working phone number and a backup email in the settings</span></label>
+              <label><input type="checkbox" data-recovery="second" /> <span data-i18n="g_rec_q_second">A second way in: a passkey on another device, a second key or a second app</span></label>
+              <label><input type="checkbox" data-recovery="sessions" /> <span data-i18n="g_rec_q_sessions">A look at the list of devices and sessions this year</span></label>
+              <label><input type="checkbox" data-recovery="simpin" /> <span data-i18n="g_rec_q_simpin">A PIN on the SIM card</span></label>
+              <label><input type="checkbox" data-recovery="trusted" /> <span data-i18n="g_rec_q_trusted">Someone close who knows where the codes are if something happens to me</span></label>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="rec-run" data-i18n="g_rec_run">Assess</button>
+            </div>
+            <p id="rec-verdict" class="guide-lesson" role="status"></p>
+            <ul id="rec-fixes" class="guide-list"></ul>
+          </div>
+          <h4 data-i18n="g_now">Do it now</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_recovery_do_1">Save the backup codes, add a backup email and check the phone number on your main accounts.</li>
+            <li data-i18n="g_recovery_do_2">Open “Devices” or “Active sessions” in your email and Telegram, and end the ones you don’t know.</li>
+            <li data-i18n="g_recovery_do_3">Never read out SMS codes to anyone — not to the “bank”, not to the “operator”, not to a “friend”. A real employee never asks for them.</li>
+            <li data-i18n="g_recovery_do_4">Open important sites from bookmarks or by typing the address, not through links in messages.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Effort and cost</span> <span data-i18n="g_recovery_cost">Free, 20 minutes. The hardest part is the habit of not rushing.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Sources</span> <a href="https://pages.nist.gov/800-63-4/sp800-63b/authenticators/" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4 (2025)</a> · <a href="https://www.cisa.gov/secure-our-world/recognize-and-report-phishing" target="_blank" rel="noopener noreferrer">CISA: Recognize and Report Phishing</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="recovery" data-i18n="g_done">Mark as done</button>
+        </article>
+
+        <!-- Step 4: passkeys -->
+        <article class="guide-step" id="guide-passkeys" aria-labelledby="g-passkeys-title">
+          <p class="guide-level" data-i18n="g_level_4">Step 4 of 6 · convenient and strong</p>
+          <h3 id="g-passkeys-title" data-i18n="g_passkeys_title">Passkeys: signing in without a password</h3>
+          <p data-i18n="g_passkeys_why">A passkey replaces the password. When you create one, the phone or computer makes a pair of keys: the secret one stays on the device, the public one goes to the site. You sign in with your fingerprint, face or screen PIN — the way you unlock your phone.</p>
+          <ul class="guide-list">
+            <li data-i18n="g_passkeys_plus_1">It cannot be lured out: a passkey is bound to the site’s address and simply does not work on a fake.</li>
+            <li data-i18n="g_passkeys_plus_2">There is no secret on the server: a stolen database of public keys gives the attacker nothing.</li>
+            <li data-i18n="g_passkeys_plus_3">Nothing to make up or remember.</li>
+          </ul>
+          <p data-i18n="g_passkeys_lost">Lost your phone? Passkeys in Apple Passwords and Google Password Manager are kept encrypted in the cloud and appear on a new phone once you sign in to the account. So set up passkeys on two devices, and keep backup codes for the cloud account.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_pk_title">Try it: why phishing fails</h4>
+            <p data-i18n="g_pk_lead">You followed a link from a message to your bank’s site. Choose which site opened and press “Sign in”.</p>
+            <fieldset class="guide-choices guide-choices--column">
+              <legend data-i18n="g_pk_legend">The site that opened:</legend>
+              <label><input type="radio" name="pk-site" value="real" checked /> <span class="mono">bank.example</span> <span data-i18n="g_pk_site_real">— the real one</span></label>
+              <label><input type="radio" name="pk-site" value="fake" /> <span class="mono">bank-example.secure-login.site</span> <span data-i18n="g_pk_site_fake">— a fake</span></label>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="pk-run" data-i18n="g_pk_run">Sign in</button>
+            </div>
+            <div class="guide-compare">
+              <div>
+                <p class="guide-caption" data-i18n="g_pk_col_password">With a password</p>
+                <p id="pk-password" class="guide-note" aria-live="polite"></p>
+              </div>
+              <div>
+                <p class="guide-caption" data-i18n="g_pk_col_passkey">With a passkey</p>
+                <p id="pk-passkey" class="guide-note" aria-live="polite"></p>
+              </div>
+            </div>
+            <p data-i18n="g_pk_breach_lead">Now the attacker steals the bank’s own database.</p>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="pk-breach" data-i18n="g_pk_breach">Hack the server</button>
+            </div>
+            <div id="pk-db" class="guide-compare" hidden>
+              <div>
+                <p class="guide-caption" data-i18n="g_pk_col_password">With a password</p>
+                <p id="pk-db-password" class="guide-hex"></p>
+                <p class="guide-note" data-i18n="g_pk_db_password">What is kept is a fingerprint (hash) of the password. It can be guessed at, and a weak password will be found.</p>
+              </div>
+              <div>
+                <p class="guide-caption" data-i18n="g_pk_col_passkey">With a passkey</p>
+                <p id="pk-db-passkey" class="guide-hex"></p>
+                <p class="guide-note" data-i18n="g_pk_db_passkey">What is kept is a public key. It only checks a signature — you cannot sign in with it.</p>
+              </div>
+            </div>
+          </div>
+          <h4 data-i18n="g_now">Do it now</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_passkeys_do_1">Open the security settings of your Google, Apple or Microsoft account and create a passkey.</li>
+            <li data-i18n="g_passkeys_do_2">When a site offers “Sign in with a passkey”, say yes: the phone will ask for your fingerprint or PIN.</li>
+            <li data-i18n="g_passkeys_do_3">Set up a passkey on a second device too — or keep it in a password manager that syncs passkeys.</li>
+            <li data-i18n="g_passkeys_do_4">Don’t delete the password yet: many sites keep it as a backup way in, so let it be long and unique.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Effort and cost</span> <span data-i18n="g_passkeys_cost">Free, 2 minutes per site. You need a recent system: iOS 16 or Android 9 and newer, a current Chrome, Safari or Edge.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Sources</span> <a href="https://fidoalliance.org/passkeys/" target="_blank" rel="noopener noreferrer">FIDO Alliance: Passkeys</a> · <a href="https://pages.nist.gov/800-63-4/sp800-63b/syncable/" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4, Syncable Authenticators</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="passkeys" data-i18n="g_done">Mark as done</button>
+        </article>
+
+        <!-- Step 5: hardware keys -->
+        <article class="guide-step" id="guide-keys" aria-labelledby="g-keys-title">
+          <p class="guide-level" data-i18n="g_level_5">Step 5 of 6 · for those who are targets</p>
+          <h3 id="g-keys-title" data-i18n="g_keys_title">Hardware keys: a sign-in that cannot be faked</h3>
+          <p data-i18n="g_keys_why">A hardware key is a device the size of a USB stick (USB, NFC or Bluetooth) with a passkey living inside. It cannot be copied, lured out or pulled out by a virus: to sign in, you must hold the key and touch it. Keys work by the FIDO2 and U2F standards.</p>
+          <p data-i18n="g_keys_who">Who needs one: journalists, activists, officials, system administrators — anyone with large sums of money or access to other people’s data. For most people passkeys are enough.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_keyq_title">Check: do you need a key?</h4>
+            <fieldset class="guide-choices guide-choices--column" data-keyq="who">
+              <legend data-i18n="g_keyq_who">Who are you?</legend>
+              <label><input type="radio" name="keyq-who" value="regular" /> <span data-i18n="g_keyq_who_regular">An ordinary user</span></label>
+              <label><input type="radio" name="keyq-who" value="public" /> <span data-i18n="g_keyq_who_public">A public person: a journalist, blogger, official</span></label>
+              <label><input type="radio" name="keyq-who" value="admin" /> <span data-i18n="g_keyq_who_admin">An administrator or developer with access to other people’s data</span></label>
+            </fieldset>
+            <fieldset class="guide-choices guide-choices--column" data-keyq="stake">
+              <legend data-i18n="g_keyq_stake">What would you lose in a break-in?</legend>
+              <label><input type="radio" name="keyq-stake" value="personal" /> <span data-i18n="g_keyq_stake_personal">Chats and photos</span></label>
+              <label><input type="radio" name="keyq-stake" value="money" /> <span data-i18n="g_keyq_stake_money">Money, a business</span></label>
+              <label><input type="radio" name="keyq-stake" value="systems" /> <span data-i18n="g_keyq_stake_systems">Access to company systems or government data</span></label>
+            </fieldset>
+            <fieldset class="guide-choices" data-keyq="targeted">
+              <legend data-i18n="g_keyq_targeted">Has anyone tried to break in — into your accounts specifically?</legend>
+              <label><input type="radio" name="keyq-targeted" value="no" /> <span data-i18n="g_answer_no">No</span></label>
+              <label><input type="radio" name="keyq-targeted" value="yes" /> <span data-i18n="g_answer_yes">Yes</span></label>
+            </fieldset>
+            <fieldset class="guide-choices" data-keyq="carry">
+              <legend data-i18n="g_keyq_carry">Ready to carry a key and keep a spare?</legend>
+              <label><input type="radio" name="keyq-carry" value="yes" /> <span data-i18n="g_answer_yes">Yes</span></label>
+              <label><input type="radio" name="keyq-carry" value="no" /> <span data-i18n="g_keyq_carry_no">Not really</span></label>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="keyq-run" data-i18n="g_keyq_run">Find out</button>
+            </div>
+            <p id="keyq-verdict" class="guide-lesson" role="status"></p>
+          </div>
+          <h4 data-i18n="g_now">Do it now</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_keys_do_1">Buy two keys from a known maker — for example YubiKey, Google Titan, Feitian or Token2: a main one and a spare.</li>
+            <li data-i18n="g_keys_do_2">Add both to your email, password manager and work accounts; keep the spare at home.</li>
+            <li data-i18n="g_keys_do_3">If you may be targeted, turn on Google Advanced Protection — a program that lets you into the account only with a key or a passkey.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Effort and cost</span> <span data-i18n="g_keys_cost">A key costs about 25–60 dollars, and you need two. Setup takes 10 minutes per service.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Sources</span> <a href="https://fidoalliance.org/fido2/" target="_blank" rel="noopener noreferrer">FIDO Alliance: FIDO2</a> · <a href="https://landing.google.com/advancedprotection/" target="_blank" rel="noopener noreferrer">Google Advanced Protection Program</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="keys" data-i18n="g_done">Mark as done</button>
+        </article>
+
+        <!-- Step 6: quantum computers -->
+        <article class="guide-step" id="guide-quantum" aria-labelledby="g-quantum-title">
+          <p class="guide-level" data-i18n="g_level_6">Step 6 of 6 · for the future</p>
+          <h3 id="g-quantum-title" data-i18n="g_quantum_title">Quantum computers: what is really at risk</h3>
+          <p data-i18n="g_quantum_why">A quantum computer calculates differently from an ordinary one and solves some problems incomparably faster. No machine able to break today’s encryption exists yet, but the world is preparing in advance.</p>
+          <ul class="guide-list">
+            <li data-i18n="g_quantum_threat">At risk: public-key encryption — RSA and elliptic curves (ECC). HTTPS, messengers and digital signatures rest on them, and a powerful quantum computer would break them with Shor’s algorithm. Hence the “harvest now, decrypt later” threat: encrypted traffic can be recorded today and read once the machine exists.</li>
+            <li data-i18n="g_quantum_safe">Hardly at risk: symmetric encryption (AES) and password hashes. Against them there is only Grover’s algorithm, which in effect halves the length of the key. AES-256 and a long password withstand that with room to spare.</li>
+            <li data-i18n="g_quantum_now">What is already happening: in August 2024 NIST approved the first post-quantum standards — FIPS 203 (ML-KEM, key exchange), FIPS 204 (ML-DSA, signatures) and FIPS 205. Since version 124 (2024) Chrome combines the old key exchange with the new one by default — this is called a hybrid exchange. iMessage (PQ3, since 2024), Signal (since 2023, and since 2025 every message) and Apple’s systems of version 26 are protected the same way. By the end of 2025 more than half of people’s requests to Cloudflare already used post-quantum encryption.</li>
+            <li data-i18n="g_quantum_plan">The US plans to move government systems to the new algorithms by 2035, the most important ones by 2030–2031 (NIST IR 8547, October 2026).</li>
+          </ul>
+          <p data-i18n="g_quantum_you">What it means for you: keep your browser, phone and messengers updated — the new protection comes with updates. A long unique password has nothing to fear from a quantum search. Passkeys still use ordinary signatures; they will move to post-quantum ones the same way, through updates. No need to panic and change everything right now.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_q_title">Try it: will a secret outlive the quantum computer?</h4>
+            <p data-i18n="g_q_lead">Choose what you are sending today and when you think a quantum computer able to break RSA will appear. Nobody knows the exact date.</p>
+            <div class="gen-control">
+              <label for="q-data" data-i18n="g_q_data">What you send</label>
+              <select id="q-data">
+                <option value="chat" data-i18n="g_q_data_chat">Private chats — secret for about 10 years</option>
+                <option value="medical" data-i18n="g_q_data_medical">A medical record — about 50 years</option>
+                <option value="passport" data-i18n="g_q_data_passport">Passport details — about 30 years</option>
+                <option value="business" data-i18n="g_q_data_business">A trade secret — about 7 years</option>
+                <option value="password" data-i18n="g_q_data_password">A site password — until changed, about a year</option>
+              </select>
+            </div>
+            <div class="gen-control">
+              <label for="q-year" data-i18n="g_q_year">Year of the quantum computer</label>
+              <input type="range" id="q-year" min="2028" max="2060" value="2035" />
+              <output id="q-year-out" for="q-year">2035</output>
+            </div>
+            <label class="guide-switch"><input type="checkbox" id="q-pq" /> <span data-i18n="g_q_pq">The channel already uses post-quantum encryption</span></label>
+            <svg id="q-line" class="q-line" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-labelledby="q-verdict">
+              <rect class="q-axis" x="0" y="5.5" width="100" height="1"></rect>
+              <rect id="q-life" class="q-life" x="0" y="3" width="0" height="6"></rect>
+              <rect id="q-machine" class="q-machine" x="0" y="0" width="1" height="12"></rect>
+            </svg>
+            <p id="q-verdict" class="guide-lesson" aria-live="polite"></p>
+          </div>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_gr_title">Work it out: Grover against your password</h4>
+            <p data-i18n="g_gr_lead">Take the entropy of your password — the analyzer shows it — and see how much is left against a quantum search.</p>
+            <div class="gen-control">
+              <label for="gr-bits" data-i18n="g_gr_bits">Entropy, bits</label>
+              <input type="range" id="gr-bits" min="20" max="200" value="60" />
+              <output id="gr-bits-out" for="gr-bits">60</output>
+            </div>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="gr-from" data-i18n="g_gr_from" hidden>Take it from the analyzer</button>
+            </div>
+            <p id="gr-out" class="guide-lesson" aria-live="polite"></p>
+          </div>
+          <h4 data-i18n="g_now">Do it now</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_quantum_do_1">Turn on automatic updates for your phone, computer, browser and messengers.</li>
+            <li data-i18n="g_quantum_do_2">For chats that must stay secret for years, choose a messenger with post-quantum encryption, such as Signal or iMessage.</li>
+            <li data-i18n="g_quantum_do_3">Leave your passwords and password manager as they are: a quantum search cannot crack a long password or AES-256.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Effort and cost</span> <span data-i18n="g_quantum_cost">Free: updates do almost everything for you.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Sources</span> <a href="https://csrc.nist.gov/news/2024/postquantum-cryptography-fips-approved" target="_blank" rel="noopener noreferrer">NIST: FIPS 203, 204, 205 (2024)</a> · <a href="https://csrc.nist.gov/pubs/ir/8547/final" target="_blank" rel="noopener noreferrer">NIST IR 8547 (2026)</a> · <a href="https://blog.google/chromium/advancing-our-amazing-bet-on-asymmetric/" target="_blank" rel="noopener noreferrer">Chromium (2024)</a> · <a href="https://security.apple.com/blog/imessage-pq3/" target="_blank" rel="noopener noreferrer">Apple: iMessage PQ3</a> · <a href="https://support.apple.com/en-us/122756" target="_blank" rel="noopener noreferrer">Apple: quantum-secure TLS</a> · <a href="https://signal.org/blog/spqr/" target="_blank" rel="noopener noreferrer">Signal: SPQR (2025)</a> · <a href="https://blog.cloudflare.com/pq-2025/" target="_blank" rel="noopener noreferrer">Cloudflare (2025)</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="quantum" data-i18n="g_done">Mark as done</button>
+        </article>
+      </section>
+
       <!-- FAQ -->
       <section class="faq" aria-label="FAQ">
         <h2 data-i18n="faq_title">FAQ</h2>
@@ -298,13 +658,13 @@
         <details class="faq-item"><summary data-i18n="faq_q2">How does brute-force work?</summary><p data-i18n="faq_a2">Brute-force tries every possible character combination. Modern GPUs can check billions of hashes per second. Our service models an attack at 1 billion guesses/sec.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q3">What is a dictionary attack?</summary><p data-i18n="faq_a3">A dictionary attack uses lists of common passwords from real breaches. Databases like RockYou contain millions of passwords. If yours is in such a list, it will be cracked in seconds.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q4">Why use a password manager?</summary><p data-i18n="faq_a4">A password manager generates and stores unique complex passwords for every service. You only need to remember one master password. This solves the password reuse problem.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q5">What is two-factor authentication (2FA)?</summary><p data-i18n="faq_a5">2FA adds a second layer of protection: besides a password, you confirm login with a code from SMS, an app (TOTP), or a physical key (FIDO2). Even if the password is stolen, the account stays protected.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q6">What are passkeys?</summary><p data-i18n="faq_a6">Passkeys are a modern password replacement based on public-key cryptography (FIDO2/WebAuthn). Login uses device biometrics or PIN. Passkeys cannot be phished.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q7">What does NIST SP 800-63B recommend?</summary><p data-i18n="faq_a7">NIST recommends: minimum 8 characters (15+ is better), checking against breach lists, banning sequences and repetitions, and NOT requiring mandatory password changes without cause.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q5">What is two-factor authentication (2FA)?</summary><p data-i18n="faq_a5">2FA adds a second layer of protection: besides a password, you confirm login with a code from SMS, an app (TOTP), or a physical key (FIDO2). Even if the password is stolen, the account stays protected.</p><p class="faq-more"><a href="#guide-twofa" data-i18n="faq_more">More in the Protection tab</a></p></details>
+        <details class="faq-item"><summary data-i18n="faq_q6">What are passkeys?</summary><p data-i18n="faq_a6">Passkeys are a modern password replacement based on public-key cryptography (FIDO2/WebAuthn). Login uses device biometrics or PIN. Passkeys cannot be phished.</p><p class="faq-more"><a href="#guide-passkeys" data-i18n="faq_more">More in the Protection tab</a></p></details>
+        <details class="faq-item"><summary data-i18n="faq_q7">What does NIST SP 800-63B recommend?</summary><p data-i18n="faq_a7">The new edition, NIST SP 800-63B-4 (2025): at least 15 characters when the password is the only protection, at least 8 together with a second sign-in step; passwords are checked against lists of leaked ones; no forced “digit + capital letter” and no scheduled changes — change only after a leak; password managers and paste must work.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q8">What are rainbow tables?</summary><p data-i18n="faq_a8">Rainbow tables are precomputed hash tables for fast reverse password lookup. Defense: using a salt (random addition) during hashing makes rainbow tables useless.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q9">When is a passphrase better than a password?</summary><p data-i18n="faq_a9">When you have to remember or type it: the master password of a password manager, signing in to a computer, a password on a phone. Five random words from the large list with digits give about 80 bits — as much as 13 random characters — yet they are easier to remember and to type without mistakes. For everything a password manager keeps, a random password is handier: nobody has to remember it.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q10">How does this generator work?</summary><p data-i18n="faq_a10">Entirely in your browser: the randomness comes from crypto.getRandomValues, and nothing is sent to a server. Every character and every word is equally likely, with no bias. Look-alike characters (l, I, 1, O, 0) are left out by default, and no character stands twice in a row. Passphrases come from a list of 7,727 English words (the EFF list, 12.9 bits a word) or 3,237 Russian ones. The entropy under the result is exact, counted from the settings, not guessed from how the password looks.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q11">Will quantum computers crack passwords?</summary><p data-i18n="faq_a11">For guessing passwords a quantum computer gives at best the speed-up of Grover’s algorithm — as if the password had half its bits. A password of 100 bits or more stays out of reach even then. The real threat today is different: leaked databases and one password on several sites.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q11">Will quantum computers crack passwords?</summary><p data-i18n="faq_a11">For guessing passwords a quantum computer gives at best the speed-up of Grover’s algorithm — as if the password had half its bits. A password of 100 bits or more stays out of reach even then. The real threat today is different: leaked databases and one password on several sites.</p><p class="faq-more"><a href="#guide-quantum" data-i18n="faq_more">More in the Protection tab</a></p></details>
       </section>
 
       <!-- Education -->
@@ -312,7 +672,7 @@
         <article class="education-card">
           <h2 data-i18n="edu_good_title">What makes a good password?</h2>
           <ul>
-            <li data-i18n="edu_good_1">Length of 12–16 characters or more.</li>
+            <li data-i18n="edu_good_1">15 characters or more; longer is better.</li>
             <li data-i18n="edu_good_2">Mixed case, digits, and convenient special characters.</li>
             <li data-i18n="edu_good_3">A phrase that's easy to picture but hard to guess.</li>
             <li data-i18n="edu_good_4">Unique for each site + a password manager.</li>
@@ -333,7 +693,7 @@
     </main>
 
     <footer class="v4-foot">
-      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.10.0</a>&nbsp;· <a href="https://s.morgunov.tech/en/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Say thanks or report a bug</a></span>
+      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.11.0</a>&nbsp;· <a href="https://s.morgunov.tech/en/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Say thanks or report a bug</a></span>
       <span class="v4-foot-privacy" data-i18n="footer_privacy">The password never leaves your browser</span>
     </footer>
     </div>

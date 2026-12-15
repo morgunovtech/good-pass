@@ -2,6 +2,17 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.11.0 — 2026-12-15
+
+A third tab, «Защита» / Protection: how to protect an account, from a password to post-quantum encryption, in six steps — each with why it matters, what to do right now, what it costs, sources, and a small exercise. Links to a step: `#guide`, `#guide-twofa`, `#guide-recovery`, `#guide-passkeys`, `#guide-keys`, `#guide-quantum`.
+
+- **The six steps:** a password (long, unique, a manager), the second sign-in step (SMS, an authenticator app, push, backup codes), recovery and phishing, passkeys, hardware keys (who needs them), quantum computers (what is at risk and what is not, what is already done: FIPS 203/204/205, hybrid key exchange in Chrome, iMessage PQ3, Signal, NIST IR 8547). Facts are checked against the primary source and linked under each step.
+- **An exercise in every step**, all in the browser, nothing sent or stored: a forum leak shows which reused accounts fall (and that mail opens the rest); «you are the attacker», a table of four attacks against five kinds of second step; a live authenticator demo — two screens computing the same RFC 6238 code from a public sample secret, with the internet «off»; a push-bombing storm; «spot the fake», eight messages and pages; «could you get your account back?», six questions with a verdict and the fixes; password vs passkey on the real site and on a fake, and what a stolen server database holds; «do you need a key?», four questions; Mosca's «harvest now, decrypt later» timeline; Grover against the entropy of your password, which the analyzer passes as a number (never the password). A map at the top counts the steps marked done until the page is closed.
+- **The way in:** under the analysis («the password is only the first step»), and from the FAQ answers on 2FA, passkeys and quantum computers.
+- **NIST SP 800-63B-4** (final, 2025) in the texts: 15 characters when a password is the only protection, 8 with a second step; the FAQ answer and the «good password» card say so.
+- The logic is `public/lib/guide.js` (tested in `test/guide.test.js`: the RFC 6238 vectors, the leak, the table, the verdicts, Mosca, Grover, every key in ru/en/uz with the same placeholders); the drawing is `public/guide.js`, tested in `test/guide-ui.test.js` against a small stand-in for the page: every exercise clicked through, the codes paused while the tab is hidden, the entropy taken from the analyzer and kept within the slider. The texts are in the three dictionaries; Uzbek is Tilmoch's, through `scripts/uz/locales.json`.
+- The version is 1.11.0 in `package.json`, `package-lock.json`, `src/log.js` and the footers; the service worker cache is `goodpass-v25` and caches the two new modules.
+
 ## 1.10.0 — 2026-12-15
 
 Good Pass speaks Uzbek (Latin): https://good-pass.morgunov.tech/uz/ — the owner's decision of 2026-12-15 (about-me-page#171): the educational services of the family get Uzbek for readers in Uzbekistan, the hub stays Russian and English.

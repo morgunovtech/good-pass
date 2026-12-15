@@ -136,8 +136,9 @@
     <main id="main" class="layout" aria-labelledby="page-title">
       <!-- Main tabs -->
       <nav class="main-tabs" aria-label="Ish rejimi" data-i18n-label="aria_mode">
-        <button class="v4-btn v4-btn--sm main-tab active" data-main-tab="analyzer" data-i18n="tab_analyzer">Analizator</button>
-        <button class="v4-btn v4-btn--sm main-tab" data-main-tab="generator" data-i18n="tab_generator">Generator</button>
+        <button class="v4-btn v4-btn--sm main-tab active" data-main-tab="analyzer" aria-pressed="true" data-i18n="tab_analyzer">Analizator</button>
+        <button class="v4-btn v4-btn--sm main-tab" data-main-tab="generator" aria-pressed="false" data-i18n="tab_generator">Generator</button>
+        <button class="v4-btn v4-btn--sm main-tab" data-main-tab="guide" aria-pressed="false" data-i18n="tab_guide">Himoya</button>
         <button class="v4-btn v4-btn--sm btn-icon btn-history-toggle" id="btn-toggle-history-outer" aria-label="Tarixni ochish" data-i18n-label="aria_open_history">&#x23F3;</button>
       </nav>
 
@@ -209,6 +210,7 @@
           <h2 data-i18n="recommendations_title">Bu parolda nimani o‘zgartirish kerak</h2>
           <div id="recommendations-list" class="recommendations-list"></div>
         </div>
+        <p class="analysis-next"><a href="#guide-twofa" data-i18n="g_next_from_analysis">Parol — himoyaning birinchi bosqichigina xolos. Keyingisi — ikkinchi kirish bosqichi →</a></p>
       </section>
 
       <!-- GENERATOR PANEL -->
@@ -291,6 +293,364 @@
         <ul id="batch-results" class="batch-results" hidden></ul>
       </section>
 
+      <!-- PROTECTION PANEL: the guide in six steps, from the password to post-quantum cryptography.
+           Each step: why, a small exercise (public/guide.js, the logic in public/lib/guide.js — it
+           runs in the browser, sends nothing and stores nothing), what to do now, the cost, the
+           sources. #guide and #guide-<step> open this tab (app.js). -->
+      <section id="panel-guide" class="guide-panel" aria-labelledby="guide-title" hidden>
+        <header class="guide-head">
+          <h2 id="guide-title" data-i18n="g_title">Akkauntlar himoyasi: olti bosqich</h2>
+          <p data-i18n="g_lead">Oddiydan mukammalga. Har bir bosqichda — bu nima uchun kerakligi, hoziroq nima qilish kerakligi, uning narxi va kichik trenajyor. Bu yerda bosgan har bir narsangiz brauzerda qoladi.</p>
+        </header>
+        <nav class="guide-map" aria-label="Bosqichlar" data-i18n-label="g_map_label">
+          <ol>
+            <li><a href="#guide-password" data-guide-link="password" data-i18n="g_map_password">Parol</a></li>
+            <li><a href="#guide-twofa" data-guide-link="twofa" data-i18n="g_map_twofa">Ikkinchi kirish bosqichi</a></li>
+            <li><a href="#guide-recovery" data-guide-link="recovery" data-i18n="g_map_recovery">Tiklash va fishing</a></li>
+            <li><a href="#guide-passkeys" data-guide-link="passkeys" data-i18n="g_map_passkeys">Passkeys</a></li>
+            <li><a href="#guide-keys" data-guide-link="keys" data-i18n="g_map_keys">Apparat kalitlari</a></li>
+            <li><a href="#guide-quantum" data-guide-link="quantum" data-i18n="g_map_quantum">Kvant kompyuterlari</a></li>
+          </ol>
+          <p id="guide-progress" class="guide-progress" role="status" data-i18n="g_progress_start">Bosqichlar o‘tildi: 6 tadan 0 tasi</p>
+        </nav>
+
+        <!-- Step 1: the password -->
+        <article class="guide-step" id="guide-password" aria-labelledby="g-password-title">
+          <p class="guide-level" data-i18n="g_level_1">1‑bosqich, jami 6 tadan · asos</p>
+          <h3 id="g-password-title" data-i18n="g_password_title">Parol: har bir sayt uchun uzun va alohida</h3>
+          <p data-i18n="g_password_why">Aksariyat buzib kirishlar murakkab parol tanlashdan emas, balki ma’lumotlar sizib chiqishidan boshlanadi: bitta saytdan ma’lumotlar bazasi o‘g‘irlanadi va xuddi shu parol orqali boshqa akkauntlaringizga kirishadi. Shuning uchun eng muhimi — parol hech qayerda takrorlanmasligidir.</p>
+          <p data-i18n="g_password_nist">NIST standarti (Amerika standartlar instituti, uning qoidalari butun dunyoda asos qilib olinadi) agar parol yagona himoya bo‘lsa, kamida 15 ta belgidan iborat parolni talab qiladi va uni jadval bo‘yicha o‘zgartirishni so‘ramaydi — faqat ma’lumotlar sizib chiqqanidan keyingina o‘zgartiriladi.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_reuse_title">Sinab ko‘ring: hamma narsaga bitta parol</h4>
+            <p data-i18n="g_reuse_lead">Aytaylik, siz qachonlardir forumda ro‘yxatdan o‘tgansiz. Forumdagi parol bilan bir xil bo‘lgan joylarni belgilang va forum buzib kirilganda nima bo‘lishini ko‘ring.</p>
+            <fieldset class="guide-choices">
+              <legend data-i18n="g_reuse_legend">Forumdagi bilan bir xil parol:</legend>
+              <label><input type="checkbox" data-reuse="mail" /> <span data-i18n="g_acc_mail">Pochta</span></label>
+              <label><input type="checkbox" data-reuse="telegram" /> <span data-i18n="g_acc_telegram">Telegram</span></label>
+              <label><input type="checkbox" data-reuse="bank" /> <span data-i18n="g_acc_bank">Bank</span></label>
+              <label><input type="checkbox" data-reuse="shop" /> <span data-i18n="g_acc_shop">Onlayn-do‘kon</span></label>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="reuse-run" data-i18n="g_reuse_run">Forum buzib kirildi</button>
+            </div>
+            <ul id="reuse-result" class="guide-result" aria-live="polite"></ul>
+            <p id="reuse-lesson" class="guide-lesson" hidden></p>
+          </div>
+          <h4 data-i18n="g_now">Hoziroq bajarish</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_password_do_1">Parollar menejeridan foydalanishni boshlang — bu parollarni o‘zi o‘ylab topadigan va eslab qoladigan dastur-seyfdir: u telefonga va brauzerga o‘rnatilgan (Apple «Parollar», Google Password Manager) yoki alohida (masalan, Bitwarden yoki Proton Pass) bo‘lishi mumkin.</li>
+            <li data-i18n="g_password_do_2">Pochta va parollar menejerining o‘zi uchun 5–6 ta tasodifiy so‘zdan iborat ibora tanlang: uni eslab qolish oson, lekin uni buzib (tanlab) topish imkonsiz.</li>
+            <li data-i18n="g_password_do_3">Asosiy parolingiz sizib chiqishlar ro‘yxatida bor-yo‘qligini «Tahlilchi» orqali tekshiring: parol brauzerdan tashqariga chiqmaydi, faqat uning xesh-izining birinchi 5 ta belgisi yuboriladi.</li>
+            <li data-i18n="g_password_do_4">Takrorlanadigan parollarni o‘zgartiring, birinchi navbatda pochtadan boshlang: chunki u orqali qolgan barcha akkauntlarni tiklash mumkin.</li>
+          </ol>
+          <div class="guide-actions">
+            <button type="button" class="v4-btn v4-btn--sm" id="guide-to-analyzer" data-i18n="g_to_analyzer">Parolni tekshirish</button>
+            <button type="button" class="v4-btn v4-btn--sm" id="guide-to-generator" data-i18n="g_to_generator">Parol yaratish</button>
+          </div>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Murakkabligi va narxi</span> <span data-i18n="g_password_cost">Bepul, eng muhim narsalarga 15–30 daqiqa ketadi. Keyin menejerning o‘zi ishlaydi.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Manbalar</span> <a href="https://pages.nist.gov/800-63-4/sp800-63b/authenticators/" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4 (2025)</a> · <a href="https://haveibeenpwned.com/Passwords" target="_blank" rel="noopener noreferrer">Have I Been Pwned: Pwned Passwords</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="password" data-i18n="g_done">O‘tilgan deb belgilash</button>
+        </article>
+
+        <!-- Step 2: the second step of sign-in -->
+        <article class="guide-step" id="guide-twofa" aria-labelledby="g-twofa-title">
+          <p class="guide-level" data-i18n="g_level_2">2‑bosqich, jami 6 tadan · oddiy</p>
+          <h3 id="g-twofa-title" data-i18n="g_twofa_title">Ikkinchi kirish bosqichi (2FA)</h3>
+          <p data-i18n="g_twofa_why">Ikki faktorli kirish yoki 2FA — bu paroldan keyin sayt siz ekanligingizni tasdiqlovchi yana bir dalilni so‘rashidir: kod yoki telefondagi tasdiqlash. Bunday holda faqat o‘g‘irlangan parolning o‘zi yetarli bo‘lmaydi. Usullar turlicha ishonchlilik darajasiga ega.</p>
+          <ul class="guide-list">
+            <li data-i18n="g_twofa_sms">SMS-kod — hech narsadan ko‘ra yaxshi, lekin eng zaif usuldir: telefon raqamingizni boshqa SIM-kartaga qayta rasmiylashtirib olishlari mumkin (buni SIM-kartani almashtirish yoki SIM-swap deyiladi) va kodlar buzg‘unchiga boradi. NIST tashkiloti SMS orqali tasdiqlashni «cheklangan» usullar sirasiga kiritadi.</li>
+            <li data-i18n="g_twofa_app">Kod generatori ilovasi (TOTP: Google Authenticator, Microsoft Authenticator, Aegis, 2FAS) — kodlar telefonning o‘zida yaratiladi va aloqa operatori orqali o‘tmaydi.</li>
+            <li data-i18n="g_twofa_push">Push-tasdiqlash — ilovadagi «Bu sizmisiz?» tugmasi. Qulay, ammo qaramasdan «Ha» tugmasini bosib yuborish xavfli.</li>
+            <li data-i18n="g_twofa_codes">Zaxira kodlari — telefon yo‘qolganda foydalanish uchun 8–10 ta bir martalik kod. Ularni chop etib oling yoki parollar menejerida saqlang, lekin shu telefonning o‘zidagi qaydlarda saqlamang.</li>
+          </ul>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_atk_title">Sinab ko‘ring: siz buzg‘unchisiz</h4>
+            <p data-i18n="g_atk_lead">Sizda boshqa birovning akkauntidan o‘g‘irlangan parol bor. Akkaunt qanday himoyalanganini tanlang va qaysi hujum usullari ish berishini ko‘ring.</p>
+            <fieldset class="guide-choices">
+              <legend data-i18n="g_atk_legend">Akkauntning ikkinchi kirish bosqichi:</legend>
+              <label><input type="radio" name="defence" value="none" checked /> <span data-i18n="g_def_none">Yo‘q</span></label>
+              <label><input type="radio" name="defence" value="sms" /> <span data-i18n="g_def_sms">SMS-kod</span></label>
+              <label><input type="radio" name="defence" value="app" /> <span data-i18n="g_def_app">Generator-ilova</span></label>
+              <label><input type="radio" name="defence" value="push" /> <span data-i18n="g_def_push">Push «Bu sizmisiz?»</span></label>
+              <label><input type="radio" name="defence" value="key" /> <span data-i18n="g_def_key">Kalit yoki passkey</span></label>
+            </fieldset>
+            <table class="guide-table">
+              <thead><tr><th scope="col" data-i18n="g_atk_col_attack">Hujum</th><th scope="col" data-i18n="g_atk_col_result">Nima bilan tugadi</th></tr></thead>
+              <tbody id="atk-body"></tbody>
+            </table>
+            <p id="atk-summary" class="guide-lesson" role="status"></p>
+          </div>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_totp_title">Ko‘rib chiqing: kod generatori qanday ishlaydi</h4>
+            <p data-i18n="g_totp_lead">Sozlash paytida telefon va sayt bitta umumiy maxfiy kalitga (sekret) ega bo‘ladi — u QR-kod ichiga yashiringan bo‘ladi. Keyin har bir tomon bir-biri bilan bog‘lanmagan holda, maxfiy kalit va joriy vaqt asosida TOTP standarti bo‘yicha kodni mustaqil hisoblab chiqadi. Bu yerdagi maxfiy kalit o‘quv maqsadida ko‘rsatilgan va barcha uchun ochiq — undan foydalanmang.</p>
+            <div class="totp">
+              <div class="totp-side">
+                <p class="guide-caption" data-i18n="g_totp_phone">Telefoningiz</p>
+                <p id="totp-phone" class="totp-code">——— ———</p>
+              </div>
+              <div class="totp-side">
+                <p class="guide-caption" data-i18n="g_totp_server">Sayt server</p>
+                <p id="totp-server" class="totp-code">——— ———</p>
+              </div>
+            </div>
+            <progress id="totp-timer" class="totp-timer" max="30" value="30" aria-label="Kod yana qancha yashaydi" data-i18n-label="g_totp_timer"></progress>
+            <p id="totp-left" class="guide-note"></p>
+            <label class="guide-switch"><input type="checkbox" id="totp-offline" /> <span data-i18n="g_totp_offline">Telefonning internetini o‘chirish</span></label>
+            <p id="totp-note" class="guide-lesson" aria-live="polite"></p>
+          </div>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_push_title">Sinab ko‘ring: ketma-ket tasdiqlash so‘rovlari</h4>
+            <p data-i18n="g_push_lead">Buzg‘unchi parolingizni biladi va qayta-qayta kirishga urinmoqda — u sizni charchab, oxiri «Ha» tugmasini bosib yuboradi deb umid qiladi. Siz esa hozir hech qayerga kirmayapsiz.</p>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="push-start" data-i18n="g_push_start">Boshlash</button>
+            </div>
+            <div id="push-box" class="push-box" hidden>
+              <p id="push-count" class="guide-caption"></p>
+              <p class="push-head" data-i18n="g_push_head">Tizimga siz kiryapsizmi?</p>
+              <p id="push-where" class="guide-note"></p>
+              <div class="guide-actions">
+                <button type="button" class="v4-btn v4-btn--sm" id="push-yes" data-i18n="g_push_yes">Ha, bu men</button>
+                <button type="button" class="v4-btn v4-btn--sm" id="push-no" data-i18n="g_push_no">Yo‘q</button>
+              </div>
+            </div>
+            <p id="push-result" class="guide-lesson" role="status"></p>
+            <p data-i18n="g_push_tip">Yaxshi xizmatlar kirish ekranida biror sonni ko‘rsatadi va uni telefonda kiritishni so‘raydi — bunday holda e’tibor bermasdan shunchaki «Ha» tugmasini bosib bo‘lmaydi.</p>
+          </div>
+          <h4 data-i18n="g_now">Hoziroq bajarish</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_twofa_do_1">Ikkinchi bosqichli kirishni avval pochtangizda, keyin Telegramda (Sozlamalar → Maxfiylik → Bulut paroli), bank va ijtimoiy tarmoqlarda yoqing.</li>
+            <li data-i18n="g_twofa_do_2">Iloji bor joyda SMS o‘rniga generator-ilovadan foydalanishni tanlang.</li>
+            <li data-i18n="g_twofa_do_3">Zaxira kodlarini telefondan tashqarida saqlang.</li>
+            <li data-i18n="g_twofa_do_4">Agar siz hech qayerga kirmayotgan bo‘lsangiz-u, telefonda «Bu sizmisiz?» degan so‘rov paydo bo‘lsa — «Yo‘q» deb javob bering va parolingizni o‘zgartiring.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Murakkabligi va narxi</span> <span data-i18n="g_twofa_cost">Bepul, har bir xizmat uchun 5 daqiqa. Yagona noqulayligi — yangi qurilmadan kirganda telefonni olib turish kerak bo‘ladi.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Manbalar</span> <a href="https://pages.nist.gov/800-63-4/sp800-63b/authenticators/" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4 (2025)</a> · <a href="https://www.rfc-editor.org/rfc/rfc6238" target="_blank" rel="noopener noreferrer">RFC 6238 (TOTP)</a> · <a href="https://telegram.org/faq#q-how-does-2-step-verification-work" target="_blank" rel="noopener noreferrer">Telegram FAQ: 2-Step Verification</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="twofa" data-i18n="g_done">O‘tilgan deb belgilash</button>
+        </article>
+
+        <!-- Step 3: recovery and phishing -->
+        <article class="guide-step" id="guide-recovery" aria-labelledby="g-recovery-title">
+          <p class="guide-level" data-i18n="g_level_3">3‑bosqich, jami 6 tadan · odat</p>
+          <h3 id="g-recovery-title" data-i18n="g_recovery_title">Tiklash va fishing: yo‘qotmaslik va bermaslik</h3>
+          <p data-i18n="g_recovery_why">Akkauntni ikki xil yo‘l bilan yo‘qotish mumkin. Yoki o‘zingiz kira olmay qolasiz: telefoningiz yo‘qolgan, raqamingiz o‘zgargan bo‘ladi. Yoki kirish imkoniyatini o‘z qo‘lingiz bilan topshirasiz — soxta sahifaga parol va kodni kiritib qo‘yasiz. Bu fishing deb ataladi: ma’lumotlarni aldab olish uchun bank, pochta yoki do‘stingiz nomidan qilingan soxtalik.</p>
+          <p data-i18n="g_recovery_rule">Asosiy qoida — manzilga e’tibor berish. Sayt egasini birinchi qiya chiziq (slesh) oldidagi oxirgi ikki so‘z bildiradi: accounts.google.com.secure-login.site manzilida bu — secure-login.site, aslo Google emas.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_cards_title">Sinab ko‘ring: soxtasini toping</h4>
+            <p data-i18n="g_cards_lead">Sakkizta xabar va sahifa. Har biri bo‘yicha qaror qabul qiling: haqiqiymi yoki soxta. Misollar o‘rganish uchun berilgan, ulardagi manzillar havola emas.</p>
+            <div class="phish-card">
+              <p id="card-count" class="guide-caption"></p>
+              <p id="card-kind" class="guide-note"></p>
+              <p id="card-from" class="guide-note"></p>
+              <p id="card-text" class="phish-text"></p>
+              <p id="card-address" class="phish-address"></p>
+            </div>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="card-real" data-i18n="g_card_real">Haqiqiy</button>
+              <button type="button" class="v4-btn v4-btn--sm" id="card-fake" data-i18n="g_card_fake">Soxta</button>
+              <button type="button" class="v4-btn v4-btn--sm" id="card-next" data-i18n="g_card_next" hidden>Keyingisi</button>
+            </div>
+            <p id="card-verdict" class="guide-lesson" aria-live="polite"></p>
+          </div>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_rec_title">Tekshirib ko‘ring: akkauntingizni qaytara olasizmi?</h4>
+            <p data-i18n="g_rec_lead">Asosiy akkauntingiz — pochtangizda bularning qaysilari borligini belgilang.</p>
+            <fieldset class="guide-choices guide-choices--column">
+              <legend data-i18n="g_rec_legend">Menda bular bor:</legend>
+              <label><input type="checkbox" data-recovery="codes" /> <span data-i18n="g_rec_q_codes">Telefondan boshqa joyda saqlangan zaxira kodlari</span></label>
+              <label><input type="checkbox" data-recovery="contacts" /> <span data-i18n="g_rec_q_contacts">Sozlamalarda ishlab turgan raqam va zaxira pochta</span></label>
+              <label><input type="checkbox" data-recovery="second" /> <span data-i18n="g_rec_q_second">Kirishning ikkinchi usuli: boshqa qurilmadagi passkey, ikkinchi kalit yoki ikkinchi ilova</span></label>
+              <label><input type="checkbox" data-recovery="sessions" /> <span data-i18n="g_rec_q_sessions">Shu yili ko‘zdan kechirilgan qurilmalar va seanslar ro‘yxati</span></label>
+              <label><input type="checkbox" data-recovery="simpin" /> <span data-i18n="g_rec_q_simpin">SIM-kartadagi PIN-kod</span></label>
+              <label><input type="checkbox" data-recovery="trusted" /> <span data-i18n="g_rec_q_trusted">Menga biror kor-hol bo‘lsa, kodlar qayerdaligini biladigan yaqin inson</span></label>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="rec-run" data-i18n="g_rec_run">Baholash</button>
+            </div>
+            <p id="rec-verdict" class="guide-lesson" role="status"></p>
+            <ul id="rec-fixes" class="guide-list"></ul>
+          </div>
+          <h4 data-i18n="g_now">Hoziroq bajarish</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_recovery_do_1">Zaxira kodlarni saqlab qo‘ying, zaxira pochtani qo‘shing va asosiy akkauntlardagi telefon raqamingizni tekshiring.</li>
+            <li data-i18n="g_recovery_do_2">Pochta va Telegramda «Qurilmalar» yoki «Faol seanslar» bo‘limini ochib, notanishlarini yakunlang.</li>
+            <li data-i18n="g_recovery_do_3">SMS orqali kelgan kodlarni hech kimga aytmang — na «bank»ka, na «operator»ga va na «do‘stingiz»ga. Haqiqiy xodim ularni hech qachon so‘ramaydi.</li>
+            <li data-i18n="g_recovery_do_4">Muhim saytlarni xabarlardagi havolalar orqali emas, balki xatcho‘plardan yoki manzilni yozib oching.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Murakkabligi va narxi</span> <span data-i18n="g_recovery_cost">Bepul, 20 daqiqa vaqt oladi. Eng qiyini — shoshmaslikka odatlanish.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Manbalar</span> <a href="https://pages.nist.gov/800-63-4/sp800-63b/authenticators/" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4 (2025)</a> · <a href="https://www.cisa.gov/secure-our-world/recognize-and-report-phishing" target="_blank" rel="noopener noreferrer">CISA: Recognize and Report Phishing</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="recovery" data-i18n="g_done">O‘tilgan deb belgilash</button>
+        </article>
+
+        <!-- Step 4: passkeys -->
+        <article class="guide-step" id="guide-passkeys" aria-labelledby="g-passkeys-title">
+          <p class="guide-level" data-i18n="g_level_4">6 tadan 4‑bosqich · qulay va ishonchli</p>
+          <h3 id="g-passkeys-title" data-i18n="g_passkeys_title">Passkeys: parolsiz kirish</h3>
+          <p data-i18n="g_passkeys_why">Passkey, ya’ni kirish kaliti — parolning o‘rnini bosuvchi vosita. Uni yaratganingizda, telefon yoki kompyuter ikkita kalit hosil qiladi: maxfiy kalit qurilmada qoladi, ochiq kalit esa saytga yuboriladi. Tizimga esa xuddi telefonni qulfdan chiqargandek — barmoq izi, yuz tasviri yoki ekran PIN-kodi orqali kirasiz.</p>
+          <ul class="guide-list">
+            <li data-i18n="g_passkeys_plus_1">Uni aldab qo‘lga kiritib bo‘lmaydi: passkey sayt manziliga bog‘langan bo‘lib, qalbaki saytda umuman ishlamaydi.</li>
+            <li data-i18n="g_passkeys_plus_2">Serverda maxfiy ma’lumot saqlanmaydi: o‘g‘irlangan ochiq kalitlar bazasi xakerga hech qanday naf bermaydi.</li>
+            <li data-i18n="g_passkeys_plus_3">Hech narsani o‘ylab topish va eslab qolishga hojat yo‘q.</li>
+          </ul>
+          <p data-i18n="g_passkeys_lost">Telefoningizni yo‘qotib qo‘ydingizmi? Apple «Parollar» va Google Password Manager’dagi kirish kalitlari bulutda shifrlangan holda saqlanadi hamda akkauntingizga kirganingizdan so‘ng yangi telefoningizda paydo bo‘ladi. Shuning uchun passkey’ni ikkita qurilmada yarating, bulutdagi akkaunt uchun esa zaxira kodlarini saqlab qo‘ying.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_pk_title">Sinab ko‘ring: nima uchun fishing ish bermaydi</h4>
+            <p data-i18n="g_pk_lead">Xabardagi havola orqali bank saytiga o‘tdingiz. Qaysi sayt ochilganini tanlang va «Kirish» tugmasini bosing.</p>
+            <fieldset class="guide-choices guide-choices--column">
+              <legend data-i18n="g_pk_legend">Ochilgan sayt:</legend>
+              <label><input type="radio" name="pk-site" value="real" checked /> <span class="mono">bank.example</span> <span data-i18n="g_pk_site_real">— haqiqiy</span></label>
+              <label><input type="radio" name="pk-site" value="fake" /> <span class="mono">bank-example.secure-login.site</span> <span data-i18n="g_pk_site_fake">— qalbaki</span></label>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="pk-run" data-i18n="g_pk_run">Kirish</button>
+            </div>
+            <div class="guide-compare">
+              <div>
+                <p class="guide-caption" data-i18n="g_pk_col_password">Parol orqali</p>
+                <p id="pk-password" class="guide-note" aria-live="polite"></p>
+              </div>
+              <div>
+                <p class="guide-caption" data-i18n="g_pk_col_passkey">Passkey orqali</p>
+                <p id="pk-passkey" class="guide-note" aria-live="polite"></p>
+              </div>
+            </div>
+            <p data-i18n="g_pk_breach_lead">Endi esa xaker bankning o‘z ma’lumotlar bazasini o‘g‘irladi.</p>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="pk-breach" data-i18n="g_pk_breach">Serverni buzish</button>
+            </div>
+            <div id="pk-db" class="guide-compare" hidden>
+              <div>
+                <p class="guide-caption" data-i18n="g_pk_col_password">Parol orqali</p>
+                <p id="pk-db-password" class="guide-hex"></p>
+                <p class="guide-note" data-i18n="g_pk_db_password">Parolning izi (xeshi) saqlanadi. Uni terib topish mumkin, shunda zaif parol fosh bo‘ladi.</p>
+              </div>
+              <div>
+                <p class="guide-caption" data-i18n="g_pk_col_passkey">Passkey orqali</p>
+                <p id="pk-db-passkey" class="guide-hex"></p>
+                <p class="guide-note" data-i18n="g_pk_db_passkey">Ochiq kalit saqlanadi. U faqat imzoni tekshiradi — u orqali tizimga kirib bo‘lmaydi.</p>
+              </div>
+            </div>
+          </div>
+          <h4 data-i18n="g_now">Hoziroq bajarish</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_passkeys_do_1">Google, Apple yoki Microsoft akkauntingizning xavfsizlik sozlamalarini oching va kirish kalitini (passkey) yarating.</li>
+            <li data-i18n="g_passkeys_do_2">Sayt «Kirish kaliti orqali kirish»ni taklif qilsa, rozi bo‘ling: telefon barmoq izi yoki PIN-kodni so‘raydi.</li>
+            <li data-i18n="g_passkeys_do_3">Ikkinchi qurilmada ham passkey yarating yoki uni kalitlarni sinxronlaydigan parollar menejerida saqlang.</li>
+            <li data-i18n="g_passkeys_do_4">Parolni hozircha o‘chirmang: ko‘plab saytlarda u zaxira kirish vositasi bo‘lib qoladi, shuning uchun u uzun va noyob bo‘lsin.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Murakkabligi va narxi</span> <span data-i18n="g_passkeys_cost">Bepul, har bir sayt uchun 2 daqiqa. Yangi tizim talab etiladi: iOS 16, Android 9 va undan yangiroq versiyalar, zamonaviy Chrome, Safari yoki Edge.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Manbalar</span> <a href="https://fidoalliance.org/passkeys/" target="_blank" rel="noopener noreferrer">FIDO Alliance: Passkeys</a> · <a href="https://pages.nist.gov/800-63-4/sp800-63b/syncable/" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4, Syncable Authenticators</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="passkeys" data-i18n="g_done">O‘tilgan deb belgilash</button>
+        </article>
+
+        <!-- Step 5: hardware keys -->
+        <article class="guide-step" id="guide-keys" aria-labelledby="g-keys-title">
+          <p class="guide-level" data-i18n="g_level_5">6 bosqichdan 5‑sini · nishon ostida bo‘lganlar uchun</p>
+          <h3 id="g-keys-title" data-i18n="g_keys_title">Apparat kalitlari: soxtalashtirib bo‘lmaydigan kirish</h3>
+          <p data-i18n="g_keys_why">Apparat kaliti — fleshka (USB, NFC yoki Bluetooth) kattaligidagi qurilma bo‘lib, uning ichida kirish kaliti saqlanadi. Uni nusxalash, aldab qo‘lga kiritish yoki virus yordamida o‘g‘irlashning iloji yo‘q: tizimga kirish uchun kalitni qo‘lda ushlab turish va unga barmoq tekkizish kerak. Kalitlar FIDO2 va U2F standartlari asosida ishlaydi.</p>
+          <p data-i18n="g_keys_who">U kimga kerak: jurnalistlar, faollar, amaldorlar, tizim ma’murlari — katta pulga yoki birovlarning ma’lumotlariga kirish huquqiga ega bo‘lgan barchaga. Oddiy odamga esa ko‘pincha passkey’larning o‘zi yetarli bo‘ladi.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_keyq_title">Tekshirib ko‘ring: sizga kalit kerakmi</h4>
+            <fieldset class="guide-choices guide-choices--column" data-keyq="who">
+              <legend data-i18n="g_keyq_who">Siz kimsiz?</legend>
+              <label><input type="radio" name="keyq-who" value="regular" /> <span data-i18n="g_keyq_who_regular">Oddiy foydalanuvchi</span></label>
+              <label><input type="radio" name="keyq-who" value="public" /> <span data-i18n="g_keyq_who_public">Ommaviy shaxs: jurnalist, bloger, amaldor</span></label>
+              <label><input type="radio" name="keyq-who" value="admin" /> <span data-i18n="g_keyq_who_admin">Boshqalarning ma’lumotlariga kirish huquqiga ega ma’mur yoki dasturchi</span></label>
+            </fieldset>
+            <fieldset class="guide-choices guide-choices--column" data-keyq="stake">
+              <legend data-i18n="g_keyq_stake">Hisobingiz buzib kirilsa, nimalarni yo‘qotasiz?</legend>
+              <label><input type="radio" name="keyq-stake" value="personal" /> <span data-i18n="g_keyq_stake_personal">Yozishmalar va rasmlarni</span></label>
+              <label><input type="radio" name="keyq-stake" value="money" /> <span data-i18n="g_keyq_stake_money">Pul, biznesni</span></label>
+              <label><input type="radio" name="keyq-stake" value="systems" /> <span data-i18n="g_keyq_stake_systems">Kompaniya tizimlari yoki davlat ma’lumotlariga kirish imkoniyatini</span></label>
+            </fieldset>
+            <fieldset class="guide-choices" data-keyq="targeted">
+              <legend data-i18n="g_keyq_targeted">Sizni — aynan sizning o‘zingizni — buzib kirishga urinib ko‘rishganmi?</legend>
+              <label><input type="radio" name="keyq-targeted" value="no" /> <span data-i18n="g_answer_no">Yo‘q</span></label>
+              <label><input type="radio" name="keyq-targeted" value="yes" /> <span data-i18n="g_answer_yes">Ha</span></label>
+            </fieldset>
+            <fieldset class="guide-choices" data-keyq="carry">
+              <legend data-i18n="g_keyq_carry">Kalitni o‘zingiz bilan olib yurishga va zaxirasini saqlashga tayyormisiz?</legend>
+              <label><input type="radio" name="keyq-carry" value="yes" /> <span data-i18n="g_answer_yes">Ha</span></label>
+              <label><input type="radio" name="keyq-carry" value="no" /> <span data-i18n="g_keyq_carry_no">Yo‘q bo‘lsa kerak</span></label>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="keyq-run" data-i18n="g_keyq_run">Aniqlash</button>
+            </div>
+            <p id="keyq-verdict" class="guide-lesson" role="status"></p>
+          </div>
+          <h4 data-i18n="g_now">Hoziroq bajarish</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_keys_do_1">Taniqli ishlab chiqaruvchining, masalan, YubiKey, Google Titan, Feitian yoki Token2’ning ikkita kalitini xarid qiling: asosiy va zaxira uchun.</li>
+            <li data-i18n="g_keys_do_2">Ikkalasini ham elektron pochta, parollar menejeri va ishchi hisoblarga ulang; zaxirasini esa uyda saqlang.</li>
+            <li data-i18n="g_keys_do_3">Agar sizga maqsadli hujum uyushtirilishi xavfi bo‘lsa, Google Advanced Protection dasturini yoqing — u hisobga faqat apparat kaliti yoki passkey orqaligina kirishga ruxsat beradi.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Murakkabligi va narxi</span> <span data-i18n="g_keys_cost">Kalit narxi taxminan 25–60 dollar turadi, bundan ikkita kerak bo‘ladi. Har bir servisni sozlashga esa 10 daqiqa ketadi.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Manbalar</span> <a href="https://fidoalliance.org/fido2/" target="_blank" rel="noopener noreferrer">FIDO Alliance: FIDO2</a> · <a href="https://landing.google.com/advancedprotection/" target="_blank" rel="noopener noreferrer">Google Advanced Protection Program</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="keys" data-i18n="g_done">O‘tilgan deb belgilash</button>
+        </article>
+
+        <!-- Step 6: quantum computers -->
+        <article class="guide-step" id="guide-quantum" aria-labelledby="g-quantum-title">
+          <p class="guide-level" data-i18n="g_level_6">6‑bosqichdan 6‑si · kelajak uchun</p>
+          <h3 id="g-quantum-title" data-i18n="g_quantum_title">Kvant kompyuterlari: aslida nima xavf ostida?</h3>
+          <p data-i18n="g_quantum_why">Kvant kompyuteri oddiy kompyuterdan boshqacha hisob-kitob qiladi va ayrim vazifalarni qiyoslab bo‘lmaydigan darajada tezroq bajaradi. Zamonaviy shifrlash tizimini buza oladigan mashinalar hozircha yo‘q, biroq ularga oldindan tayyorgarlik ko‘rilmoqda.</p>
+          <ul class="guide-list">
+            <li data-i18n="g_quantum_threat">Ochiq kalitli shifrlash tizimlari — RSA va elliptik egri chiziqlar (ECC) xavf ostida. HTTPS, messenjerlar va elektron imzolar aynan shularga tayanadi, qudratli kvant kompyuteri esa ularni Shor algoritmi yordamida buzib kirishi mumkin. Shu bois «hozir yig‘ib ol — keyin shifrini och» qabilidagi xavf yuzaga keladi: shifrlangan trafikni bugun yozib olib, bunday mashina paydo bo‘lganda o‘qish mumkin bo‘ladi.</li>
+            <li data-i18n="g_quantum_safe">Simmetrik shifrlash (AES) va parol xeshlari esa deyarli xavf ostida emas. Ularga qarshi faqatgina kalit uzunligini go‘yoki teng ikkiga bo‘lib yuboradigan Grover algoritmi mavjud. AES-256 va uzun parollar bunga bemalol bardosh bera oladi.</li>
+            <li data-i18n="g_quantum_now">Hozirning o‘zida nimalar qilinmoqda: 2024‑yil avgust oyida NIST dastlabki postkvant standartlarini tasdiqladi — FIPS 203 (ML-KEM, kalitlar almashinuvi), FIPS 204 (ML-DSA, imzolar) va FIPS 205. Chrome 124‑versiyasidan (2024) boshlab odatiy holatda eski kalit almashinuvini yangisi bilan birgalikda qo‘llaydi — bu gibrid almashinuv deb ataladi. iMessage (PQ3, 2024‑yildan), Signal (2023‑yildan, 2025‑yildan esa har bir xabar) hamda 26‑versiyadagi Apple tizimlari ham xuddi shunday himoyalangan. 2025‑yil oxiriga kelib foydalanuvchilarning Cloudflare’ga yuborgan so‘rovlarining yarmidan ko‘pi postkvant shifrlash orqali amalga oshirildi.</li>
+            <li data-i18n="g_quantum_plan">AQSH davlat tizimlarini 2035‑yilga borib, eng muhimlarini esa 2030–2031‑yillargacha yangi algoritmlarga o‘tkazishni rejalashtirgan (NIST IR 8547, 2026‑yil oktyabr).</li>
+          </ul>
+          <p data-i18n="g_quantum_you">Bu siz uchun nimani anglatadi: brauzer, telefon va messenjerlaringizni yangilab boring — yangi himoya tizimi yangilanishlar bilan birga keladi. Uzun va noyob parol oldida kvant saralash usuli ojizdir. Passkeys hozircha oddiy algoritmlar bilan imzolangan bo‘lib, ular ham xuddi shu tarzda, yangilanishlar orqali postkvant algoritmlarga o‘tkaziladi. Vahimaga tushib, hoziroq hammasini o‘zgartirishga hojat yo‘q.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_q_title">Sinab ko‘ring: siringiz kvant kompyuteri paydo bo‘lgunicha saqlanib qoladimi?</h4>
+            <p data-i18n="g_q_lead">Bugun nima yuborayotganingizni va, sizningcha, RSA’ni buza oladigan kvant kompyuteri qachon paydo bo‘lishini tanlang. Aniq sanani hech kim bilmaydi.</p>
+            <div class="gen-control">
+              <label for="q-data" data-i18n="g_q_data">Nima yuboryapsiz</label>
+              <select id="q-data">
+                <option value="chat" data-i18n="g_q_data_chat">Shaxsiy yozishmalar — taxminan 10 yillik sir</option>
+                <option value="medical" data-i18n="g_q_data_medical">Tibbiy karta — taxminan 50 yilga</option>
+                <option value="passport" data-i18n="g_q_data_passport">Pasport ma’lumotlari — taxminan 30 yilga</option>
+                <option value="business" data-i18n="g_q_data_business">Tijorat siri — taxminan 7 yilga</option>
+                <option value="password" data-i18n="g_q_data_password">Sayt paroli — almashtirilgunga qadar, taxminan bir yil</option>
+              </select>
+            </div>
+            <div class="gen-control">
+              <label for="q-year" data-i18n="g_q_year">Kvant kompyuteri paydo bo‘ladigan yil</label>
+              <input type="range" id="q-year" min="2028" max="2060" value="2035" />
+              <output id="q-year-out" for="q-year">2035</output>
+            </div>
+            <label class="guide-switch"><input type="checkbox" id="q-pq" /> <span data-i18n="g_q_pq">Kanal allaqachon postkvant shifrlash bilan himoyalangan</span></label>
+            <svg id="q-line" class="q-line" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-labelledby="q-verdict">
+              <rect class="q-axis" x="0" y="5.5" width="100" height="1"></rect>
+              <rect id="q-life" class="q-life" x="0" y="3" width="0" height="6"></rect>
+              <rect id="q-machine" class="q-machine" x="0" y="0" width="1" height="12"></rect>
+            </svg>
+            <p id="q-verdict" class="guide-lesson" aria-live="polite"></p>
+          </div>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_gr_title">Hisoblab ko‘ring: Grover parolga qarshi</h4>
+            <p data-i18n="g_gr_lead">Parolingiz entropiyasini oling (uni analizator ko‘rsatadi) va kvant saralashga qarshi qancha qolishini ko‘ring.</p>
+            <div class="gen-control">
+              <label for="gr-bits" data-i18n="g_gr_bits">Entropiya, bit</label>
+              <input type="range" id="gr-bits" min="20" max="200" value="60" />
+              <output id="gr-bits-out" for="gr-bits">60</output>
+            </div>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="gr-from" data-i18n="g_gr_from" hidden>Analizatordan olish</button>
+            </div>
+            <p id="gr-out" class="guide-lesson" aria-live="polite"></p>
+          </div>
+          <h4 data-i18n="g_now">Hoziroq bajarish</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_quantum_do_1">Telefon, kompyuter, brauzer va messenjerlarning avtomatik yangilanishini yoqib qo‘ying.</li>
+            <li data-i18n="g_quantum_do_2">Yillar davomida sir bo‘lib qolishi kerak bo‘lgan yozishmalar uchun postkvant shifrlashga ega messenjerni, masalan, Signal yoki iMessage’ni tanlang.</li>
+            <li data-i18n="g_quantum_do_3">Parollar va parollar menejeriga tegmang: kvant saralashning uzun parol va AES-256 ga kuchi yetmaydi.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Murakkabligi va narxi</span> <span data-i18n="g_quantum_cost">Bepul: deyarli barcha ishni sizning o‘rningizga yangilanishlar bajaradi.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Manbalar</span> <a href="https://csrc.nist.gov/news/2024/postquantum-cryptography-fips-approved" target="_blank" rel="noopener noreferrer">NIST: FIPS 203, 204, 205 (2024)</a> · <a href="https://csrc.nist.gov/pubs/ir/8547/final" target="_blank" rel="noopener noreferrer">NIST IR 8547 (2026)</a> · <a href="https://blog.google/chromium/advancing-our-amazing-bet-on-asymmetric/" target="_blank" rel="noopener noreferrer">Chromium (2024)</a> · <a href="https://security.apple.com/blog/imessage-pq3/" target="_blank" rel="noopener noreferrer">Apple: iMessage PQ3</a> · <a href="https://support.apple.com/en-us/122756" target="_blank" rel="noopener noreferrer">Apple: quantum-secure TLS</a> · <a href="https://signal.org/blog/spqr/" target="_blank" rel="noopener noreferrer">Signal: SPQR (2025)</a> · <a href="https://blog.cloudflare.com/pq-2025/" target="_blank" rel="noopener noreferrer">Cloudflare (2025)</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="quantum" data-i18n="g_done">O‘tilgan deb belgilash</button>
+        </article>
+      </section>
+
       <!-- FAQ -->
       <section class="faq" aria-label="FAQ">
         <h2 data-i18n="faq_title">Ko‘p beriladigan savollar</h2>
@@ -298,13 +658,13 @@
         <details class="faq-item"><summary data-i18n="faq_q2">Brutfors qanday ishlaydi?</summary><p data-i18n="faq_a2">Brutfors — bu barcha mumkin bo‘lgan belgilar kombinatsiyasini ketma-ket sinab ko‘rish (tanlash) usulidir. Zamonaviy videokartalar (GPU) soniyasiga milliardlab xeshlarni tekshirishi mumkin. Xizmatimiz soniyasiga 1 milliard urinish tezligidagi hujumni modellashtiradi.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q3">Lug‘at hujumi nima?</summary><p data-i18n="faq_a3">Lug‘at hujumi real sizib chiqishlardan olingan keng tarqalgan parollar ro‘yxatidan foydalanadi. RockYou kabi ma’lumotlar bazalarida millionlab parollar mavjud. Agar parolingiz bunday bazada bo‘lsa, u bir necha soniya ichida buziladi.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q4">Parollar menejeri nima uchun kerak?</summary><p data-i18n="faq_a4">Parollar menejeri har bir xizmat uchun takrorlanmas va murakkab parollarni yaratadi hamda saqlaydi. Siz faqat bitta asosiy (master) parolni eslab qolishingiz kerak. Bu parollardan qayta foydalanish muammosini hal qiladi.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q5">Ikki faktorli autentifikatsiya (2FA) nima?</summary><p data-i18n="faq_a5">2FA himoyaning ikkinchi darajasini qo‘shadi: paroldan tashqari, tizimga kirishni SMS, ilova (TOTP) yoki jismoniy kalit (FIDO2) kodi orqali tasdiqlash kerak bo‘ladi. Hatto parol o‘g‘irlangan taqdirda ham, hisobingiz himoyalangan holda qoladi.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q6">Passkeys nima?</summary><p data-i18n="faq_a6">Passkeys — bu ochiq kalitli kriptografiyaga (FIDO2/WebAuthn) asoslangan parollarning zamonaviy muqobilidir. Tizimga kirish qurilmaning biometrik ma’lumotlari yoki PIN-kodi orqali amalga oshiriladi. Passkeys fishing orqali o‘g‘irlanishi mumkin emas.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q7">NIST SP 800-63B standarti nimani tavsiya etadi?</summary><p data-i18n="faq_a7">NIST quyidagilarni tavsiya qiladi: kamida 8 ta belgi (yaxshisi 15+), sizib chiqish ro‘yxatlari bo‘yicha tekshirish, ketma-ketlik va takrorlanishlarni taqiqlash, sababsiz parollarni majburiy o‘zgartirishni talab qilmaslik.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q8">Rainbow tables nima?</summary><p data-i18n="faq_a8">Rainbow tables — bu xesh bo‘yicha parolni tezda qayta qidirib topish uchun oldindan hisoblangan xesh jadvallaridir. Himoya: xeshlashda "salt" (tasodifiy qo‘shimcha) dan foydalanish kamalak jadvallarini foydasiz qiladi.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q5">Ikki faktorli autentifikatsiya (2FA) nima?</summary><p data-i18n="faq_a5">2FA himoyaning ikkinchi darajasini qo‘shadi: paroldan tashqari, tizimga kirishni SMS, ilova (TOTP) yoki jismoniy kalit (FIDO2) kodi orqali tasdiqlash kerak bo‘ladi. Hatto parol o‘g‘irlangan taqdirda ham, hisobingiz himoyalangan holda qoladi.</p><p class="faq-more"><a href="#guide-twofa" data-i18n="faq_more">Batafsil — «Himoya» bo‘limida</a></p></details>
+        <details class="faq-item"><summary data-i18n="faq_q6">Passkeys nima?</summary><p data-i18n="faq_a6">Passkeys — bu ochiq kalitli kriptografiyaga (FIDO2/WebAuthn) asoslangan parollarning zamonaviy muqobilidir. Tizimga kirish qurilmaning biometrik ma’lumotlari yoki PIN-kodi orqali amalga oshiriladi. Passkeys fishing orqali o‘g‘irlanishi mumkin emas.</p><p class="faq-more"><a href="#guide-passkeys" data-i18n="faq_more">Batafsil — «Himoya» bo‘limida</a></p></details>
+        <details class="faq-item"><summary data-i18n="faq_q7">NIST SP 800-63B standarti nimani tavsiya etadi?</summary><p data-i18n="faq_a7">NIST SP 800-63B-4 (2025) ning yangi tahriri: agar parol yagona himoya bo‘lsa, kamida 15 ta belgi va kirishning ikkinchi bosqichi bilan birga kamida 8 ta belgi; parol sizib chiqqan ro‘yxatlar bilan solishtiriladi; majburiy «raqam + bosh harf» va jadval bo‘yicha o‘zgartirishlar yo‘q — faqat ma’lumotlar sizib chiqqandan so‘ng; parollar menejerlari va buferdan nusxa ko‘chirib joylash ishlashi kerak.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q8">Rainbow tables nima?</summary><p data-i18n="faq_a8">Rainbow tables — bu xesh bo‘yicha parolni tezda qayta qidirib topish uchun oldindan hisoblangan xesh jadvallaridir. Himoya: xeshlashda «salt» (tasodifiy qo‘shimcha) dan foydalanish kamalak jadvallarini foydasiz qiladi.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q9">Qachon ibora paroldan afzalroq?</summary><p data-i18n="faq_a9">Parolni eslab qolish yoki qo‘lda terish kerak bo‘lganda: parollar menejerining master-paroli, kompyuterga kirish yoki telefon paroli uchun. Ruscha yoki inglizcha katta lug‘atdan olingan raqamli beshta tasodifiy so‘z taxminan 75 bit beradi — bu 12 ta tasodifiy belgi bilan barobar, — ammo ularni eslab qolish va xatosiz terish osonroq. Parollar menejerida saqlanadigan barcha ma’lumotlar uchun esa tasodifiy parol qulayroq, chunki uni eslab qolish shart emas.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q10">Bu generator qanday ishlaydi?</summary><p data-i18n="faq_a10">To‘liq brauzeringizning o‘zida: tasodifiylik crypto.getRandomValues funksiyasidan olinadi, serverga hech narsa yuborilmaydi. Har bir belgi va so‘z og‘ishlarsiz, teng ehtimollik bilan tanlanadi. O‘xshash belgilar (l, I, 1, O, 0) odatiy holatda olib tashlangan, bitta belgi ketma-ket ikki marta takrorlanmaydi. O‘zbekcha iboralar beshta mavzudagi 400 ta so‘zdan olinadi (har bir so‘z 8,6 bit beradi); rus va ingliz tillarida 3 237 va 7 727 so‘zli katta lug‘atlar bor (inglizcha EFF lug‘atida har bir so‘z 12,9 bit). Natija ostidagi entropiya parolning ko‘rinishiga qarab taxminan emas, balki sozlamalar asosida aniq hisoblangan.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q11">Kvant kompyuterlari parollarni buza oladimi?</summary><p data-i18n="faq_a11">Parollarni terib topishda kvant kompyuteri eng yaxshi holatda Grover algoritmi bo‘yicha tezlanish beradi — bu xuddi parolning bitlari ikki baravar kamayganidek gap. 100 bit va undan katta parollar o‘shanda ham buzib bo‘lmas darajada qolaveradi. Bugungi kunda haqiqiy xavf boshqa narsada: ma’lumotlar bazasining sizib chiqishi va bir nechta sayt uchun bitta paroldan foydalanish.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q11">Kvant kompyuterlari parollarni buza oladimi?</summary><p data-i18n="faq_a11">Parollarni terib topishda kvant kompyuteri eng yaxshi holatda Grover algoritmi bo‘yicha tezlanish beradi — bu xuddi parolning bitlari ikki baravar kamayganidek gap. 100 bit va undan katta parollar o‘shanda ham buzib bo‘lmas darajada qolaveradi. Bugungi kunda haqiqiy xavf boshqa narsada: ma’lumotlar bazasining sizib chiqishi va bir nechta sayt uchun bitta paroldan foydalanish.</p><p class="faq-more"><a href="#guide-quantum" data-i18n="faq_more">Batafsil — «Himoya» bo‘limida</a></p></details>
       </section>
 
       <!-- Education -->
@@ -312,7 +672,7 @@
         <article class="education-card">
           <h2 data-i18n="edu_good_title">Parolni nima yaxshi qiladi?</h2>
           <ul>
-            <li data-i18n="edu_good_1">Uzunligi 12–16 ta belgi va undan ortiq.</li>
+            <li data-i18n="edu_good_1">Kamida 15 ta belgi, ko‘proq bo‘lsa yanada yaxshi.</li>
             <li data-i18n="edu_good_2">Katta-kichik harflar, raqamlar va qulay maxsus belgilar.</li>
             <li data-i18n="edu_good_3">Tasavvur qilish oson, lekin topish qiyin bo‘lgan ibora.</li>
             <li data-i18n="edu_good_4">Har bir sayt uchun takrorlanmaslik + parollar menejeri.</li>
@@ -333,7 +693,7 @@
     </main>
 
     <footer class="v4-foot">
-      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.10.0</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Rahmat aytish yoki xato haqida xabar berish</a></span>
+      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.11.0</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Rahmat aytish yoki xato haqida xabar berish</a></span>
       <span class="v4-foot-privacy" data-i18n="footer_privacy">Parol brauzerdan tashqariga chiqmaydi</span>
     </footer>
     </div>

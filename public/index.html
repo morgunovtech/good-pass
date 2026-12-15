@@ -135,8 +135,9 @@
     <main id="main" class="layout" aria-labelledby="page-title">
       <!-- Main tabs -->
       <nav class="main-tabs" aria-label="Режим работы" data-i18n-label="aria_mode">
-        <button class="v4-btn v4-btn--sm main-tab active" data-main-tab="analyzer" data-i18n="tab_analyzer">Анализатор</button>
-        <button class="v4-btn v4-btn--sm main-tab" data-main-tab="generator" data-i18n="tab_generator">Генератор</button>
+        <button class="v4-btn v4-btn--sm main-tab active" data-main-tab="analyzer" aria-pressed="true" data-i18n="tab_analyzer">Анализатор</button>
+        <button class="v4-btn v4-btn--sm main-tab" data-main-tab="generator" aria-pressed="false" data-i18n="tab_generator">Генератор</button>
+        <button class="v4-btn v4-btn--sm main-tab" data-main-tab="guide" aria-pressed="false" data-i18n="tab_guide">Защита</button>
         <button class="v4-btn v4-btn--sm btn-icon btn-history-toggle" id="btn-toggle-history-outer" aria-label="Открыть историю" data-i18n-label="aria_open_history">&#x23F3;</button>
       </nav>
 
@@ -208,6 +209,7 @@
           <h2 data-i18n="recommendations_title">Что поменять в этом пароле</h2>
           <div id="recommendations-list" class="recommendations-list"></div>
         </div>
+        <p class="analysis-next"><a href="#guide-twofa" data-i18n="g_next_from_analysis">Пароль — только первая ступень защиты. Следующая — второй шаг входа →</a></p>
       </section>
 
       <!-- GENERATOR PANEL -->
@@ -290,6 +292,364 @@
         <ul id="batch-results" class="batch-results" hidden></ul>
       </section>
 
+      <!-- PROTECTION PANEL: the guide in six steps, from the password to post-quantum cryptography.
+           Each step: why, a small exercise (public/guide.js, the logic in public/lib/guide.js — it
+           runs in the browser, sends nothing and stores nothing), what to do now, the cost, the
+           sources. #guide and #guide-<step> open this tab (app.js). -->
+      <section id="panel-guide" class="guide-panel" aria-labelledby="guide-title" hidden>
+        <header class="guide-head">
+          <h2 id="guide-title" data-i18n="g_title">Защита аккаунтов: шесть ступеней</h2>
+          <p data-i18n="g_lead">От простого к передовому. На каждой ступени — зачем это нужно, что сделать прямо сейчас, сколько это стоит и маленький тренажёр. Всё, что вы здесь нажимаете, остаётся в браузере.</p>
+        </header>
+        <nav class="guide-map" aria-label="Ступени" data-i18n-label="g_map_label">
+          <ol>
+            <li><a href="#guide-password" data-guide-link="password" data-i18n="g_map_password">Пароль</a></li>
+            <li><a href="#guide-twofa" data-guide-link="twofa" data-i18n="g_map_twofa">Второй шаг входа</a></li>
+            <li><a href="#guide-recovery" data-guide-link="recovery" data-i18n="g_map_recovery">Восстановление и фишинг</a></li>
+            <li><a href="#guide-passkeys" data-guide-link="passkeys" data-i18n="g_map_passkeys">Passkeys</a></li>
+            <li><a href="#guide-keys" data-guide-link="keys" data-i18n="g_map_keys">Аппаратные ключи</a></li>
+            <li><a href="#guide-quantum" data-guide-link="quantum" data-i18n="g_map_quantum">Квантовые компьютеры</a></li>
+          </ol>
+          <p id="guide-progress" class="guide-progress" role="status" data-i18n="g_progress_start">Пройдено ступеней: 0 из 6</p>
+        </nav>
+
+        <!-- Step 1: the password -->
+        <article class="guide-step" id="guide-password" aria-labelledby="g-password-title">
+          <p class="guide-level" data-i18n="g_level_1">Ступень 1 из 6 · основа</p>
+          <h3 id="g-password-title" data-i18n="g_password_title">Пароль: длинный и свой для каждого сайта</h3>
+          <p data-i18n="g_password_why">Большинство взломов начинается не с хитрого подбора, а с утечки: у одного сайта украли базу, и тем же паролем входят в ваши другие аккаунты. Поэтому важнее всего, чтобы пароль нигде не повторялся.</p>
+          <p data-i18n="g_password_nist">Стандарт NIST (американский институт стандартов, его правила берут за основу во всём мире) просит пароль от 15 символов, если он единственная защита, и не требует менять его по расписанию — только после утечки.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_reuse_title">Попробуйте: один пароль на всё</h4>
+            <p data-i18n="g_reuse_lead">Допустим, когда-то вы зарегистрировались на форуме. Отметьте, где у вас тот же пароль, и посмотрите, что будет, когда форум взломают.</p>
+            <fieldset class="guide-choices">
+              <legend data-i18n="g_reuse_legend">Тот же пароль, что на форуме:</legend>
+              <label><input type="checkbox" data-reuse="mail" /> <span data-i18n="g_acc_mail">Почта</span></label>
+              <label><input type="checkbox" data-reuse="telegram" /> <span data-i18n="g_acc_telegram">Telegram</span></label>
+              <label><input type="checkbox" data-reuse="bank" /> <span data-i18n="g_acc_bank">Банк</span></label>
+              <label><input type="checkbox" data-reuse="shop" /> <span data-i18n="g_acc_shop">Интернет-магазин</span></label>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="reuse-run" data-i18n="g_reuse_run">Форум взломали</button>
+            </div>
+            <ul id="reuse-result" class="guide-result" aria-live="polite"></ul>
+            <p id="reuse-lesson" class="guide-lesson" hidden></p>
+          </div>
+          <h4 data-i18n="g_now">Сделать сейчас</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_password_do_1">Заведите менеджер паролей — программу-сейф, которая сама придумывает и помнит пароли: встроенный в телефон и браузер (Apple «Пароли», Google Password Manager) или отдельный, например Bitwarden или Proton Pass.</li>
+            <li data-i18n="g_password_do_2">Для почты и самого менеджера возьмите фразу из 5–6 случайных слов: её легко запомнить, а подобрать нельзя.</li>
+            <li data-i18n="g_password_do_3">Проверьте главный пароль на утечки в «Анализаторе»: пароль не уходит из браузера, наружу идут только первые 5 знаков его отпечатка.</li>
+            <li data-i18n="g_password_do_4">Смените повторяющиеся пароли, начиная с почты: через неё восстанавливают всё остальное.</li>
+          </ol>
+          <div class="guide-actions">
+            <button type="button" class="v4-btn v4-btn--sm" id="guide-to-analyzer" data-i18n="g_to_analyzer">Проверить свой пароль</button>
+            <button type="button" class="v4-btn v4-btn--sm" id="guide-to-generator" data-i18n="g_to_generator">Создать пароль</button>
+          </div>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Сложность и цена</span> <span data-i18n="g_password_cost">Бесплатно, 15–30 минут на главное. Дальше менеджер работает сам.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Источники</span> <a href="https://pages.nist.gov/800-63-4/sp800-63b/authenticators/" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4 (2025)</a> · <a href="https://haveibeenpwned.com/Passwords" target="_blank" rel="noopener noreferrer">Have I Been Pwned: Pwned Passwords</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="password" data-i18n="g_done">Отметить пройденной</button>
+        </article>
+
+        <!-- Step 2: the second step of sign-in -->
+        <article class="guide-step" id="guide-twofa" aria-labelledby="g-twofa-title">
+          <p class="guide-level" data-i18n="g_level_2">Ступень 2 из 6 · просто</p>
+          <h3 id="g-twofa-title" data-i18n="g_twofa_title">Второй шаг входа (2FA)</h3>
+          <p data-i18n="g_twofa_why">Двухфакторный вход, или 2FA, — это когда после пароля сайт просит ещё одно доказательство, что это вы: код или подтверждение на телефоне. Тогда одного украденного пароля мало. Способы бывают разной силы.</p>
+          <ul class="guide-list">
+            <li data-i18n="g_twofa_sms">SMS-код — лучше, чем ничего, но слабее всех: номер могут перевыпустить на чужую SIM-карту (это называют подменой SIM, SIM-свопом), и коды пойдут взломщику. NIST относит SMS к «ограниченным» способам.</li>
+            <li data-i18n="g_twofa_app">Приложение-генератор кодов (TOTP: Google Authenticator, Microsoft Authenticator, Aegis, 2FAS) — коды рождаются на самом телефоне и не идут через оператора.</li>
+            <li data-i18n="g_twofa_push">Push-подтверждение — кнопка «Это вы?» в приложении. Удобно, но опасно, если нажимать «Да» не глядя.</li>
+            <li data-i18n="g_twofa_codes">Резервные коды — 8–10 одноразовых кодов на случай, если телефон потерян. Распечатайте их или сохраните в менеджере паролей, но не в заметках на том же телефоне.</li>
+          </ul>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_atk_title">Попробуйте: вы — взломщик</h4>
+            <p data-i18n="g_atk_lead">У вас есть украденный пароль от чужого аккаунта. Выберите, как аккаунт защищён, и посмотрите, какие атаки сработают.</p>
+            <fieldset class="guide-choices">
+              <legend data-i18n="g_atk_legend">Второй шаг входа у аккаунта:</legend>
+              <label><input type="radio" name="defence" value="none" checked /> <span data-i18n="g_def_none">Нет</span></label>
+              <label><input type="radio" name="defence" value="sms" /> <span data-i18n="g_def_sms">SMS-код</span></label>
+              <label><input type="radio" name="defence" value="app" /> <span data-i18n="g_def_app">Приложение-генератор</span></label>
+              <label><input type="radio" name="defence" value="push" /> <span data-i18n="g_def_push">Push «Это вы?»</span></label>
+              <label><input type="radio" name="defence" value="key" /> <span data-i18n="g_def_key">Ключ или passkey</span></label>
+            </fieldset>
+            <table class="guide-table">
+              <thead><tr><th scope="col" data-i18n="g_atk_col_attack">Атака</th><th scope="col" data-i18n="g_atk_col_result">Чем кончилось</th></tr></thead>
+              <tbody id="atk-body"></tbody>
+            </table>
+            <p id="atk-summary" class="guide-lesson" role="status"></p>
+          </div>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_totp_title">Посмотрите: как работает генератор кодов</h4>
+            <p data-i18n="g_totp_lead">При настройке телефон и сайт получают один общий секрет — его прячет QR-код. Дальше каждый сам считает код из секрета и текущего времени по стандарту TOTP, не связываясь друг с другом. Секрет здесь учебный и открыт всем — не используйте его.</p>
+            <div class="totp">
+              <div class="totp-side">
+                <p class="guide-caption" data-i18n="g_totp_phone">Ваш телефон</p>
+                <p id="totp-phone" class="totp-code">——— ———</p>
+              </div>
+              <div class="totp-side">
+                <p class="guide-caption" data-i18n="g_totp_server">Сервер сайта</p>
+                <p id="totp-server" class="totp-code">——— ———</p>
+              </div>
+            </div>
+            <progress id="totp-timer" class="totp-timer" max="30" value="30" aria-label="Сколько ещё живёт код" data-i18n-label="g_totp_timer"></progress>
+            <p id="totp-left" class="guide-note"></p>
+            <label class="guide-switch"><input type="checkbox" id="totp-offline" /> <span data-i18n="g_totp_offline">Отключить у телефона интернет</span></label>
+            <p id="totp-note" class="guide-lesson" aria-live="polite"></p>
+          </div>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_push_title">Попробуйте: шквал подтверждений</h4>
+            <p data-i18n="g_push_lead">Взломщик знает ваш пароль и раз за разом пытается войти — надеется, что вы устанете и нажмёте «Да». Вы сейчас никуда не входите.</p>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="push-start" data-i18n="g_push_start">Начать</button>
+            </div>
+            <div id="push-box" class="push-box" hidden>
+              <p id="push-count" class="guide-caption"></p>
+              <p class="push-head" data-i18n="g_push_head">Это вы входите?</p>
+              <p id="push-where" class="guide-note"></p>
+              <div class="guide-actions">
+                <button type="button" class="v4-btn v4-btn--sm" id="push-yes" data-i18n="g_push_yes">Да, это я</button>
+                <button type="button" class="v4-btn v4-btn--sm" id="push-no" data-i18n="g_push_no">Нет</button>
+              </div>
+            </div>
+            <p id="push-result" class="guide-lesson" role="status"></p>
+            <p data-i18n="g_push_tip">Хорошие сервисы показывают на экране входа число и просят ввести его в телефоне — тогда нажать «Да» не глядя нельзя.</p>
+          </div>
+          <h4 data-i18n="g_now">Сделать сейчас</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_twofa_do_1">Включите второй шаг сначала на почте, потом в Telegram (Настройки → Конфиденциальность → Облачный пароль), в банке и соцсетях.</li>
+            <li data-i18n="g_twofa_do_2">Где можно, выберите приложение-генератор вместо SMS.</li>
+            <li data-i18n="g_twofa_do_3">Сохраните резервные коды не на телефоне.</li>
+            <li data-i18n="g_twofa_do_4">Если вы никуда не входите, а телефон спрашивает «Это вы?», — отвечайте «Нет» и меняйте пароль.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Сложность и цена</span> <span data-i18n="g_twofa_cost">Бесплатно, 5 минут на сервис. Неудобство одно — достать телефон при входе с нового устройства.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Источники</span> <a href="https://pages.nist.gov/800-63-4/sp800-63b/authenticators/" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4 (2025)</a> · <a href="https://www.rfc-editor.org/rfc/rfc6238" target="_blank" rel="noopener noreferrer">RFC 6238 (TOTP)</a> · <a href="https://telegram.org/faq#q-how-does-2-step-verification-work" target="_blank" rel="noopener noreferrer">Telegram FAQ: 2-Step Verification</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="twofa" data-i18n="g_done">Отметить пройденной</button>
+        </article>
+
+        <!-- Step 3: recovery and phishing -->
+        <article class="guide-step" id="guide-recovery" aria-labelledby="g-recovery-title">
+          <p class="guide-level" data-i18n="g_level_3">Ступень 3 из 6 · привычка</p>
+          <h3 id="g-recovery-title" data-i18n="g_recovery_title">Восстановление и фишинг: не потерять и не отдать</h3>
+          <p data-i18n="g_recovery_why">Аккаунт теряют двумя путями. Либо вы сами не можете войти: телефон потерян, номер сменился. Либо вы сами отдали вход — ввели пароль и код на поддельной странице. Это называется фишинг: подделка под банк, почту или друга, которая выманивает данные.</p>
+          <p data-i18n="g_recovery_rule">Главное правило — смотреть на адрес. Владельца сайта называют последние два слова перед первой косой чертой: у accounts.google.com.secure-login.site это secure-login.site, а вовсе не Google.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_cards_title">Попробуйте: найдите подделку</h4>
+            <p data-i18n="g_cards_lead">Восемь сообщений и страниц. Про каждое решите: настоящее или подделка. Примеры учебные, адреса в них не ссылки.</p>
+            <div class="phish-card">
+              <p id="card-count" class="guide-caption"></p>
+              <p id="card-kind" class="guide-note"></p>
+              <p id="card-from" class="guide-note"></p>
+              <p id="card-text" class="phish-text"></p>
+              <p id="card-address" class="phish-address"></p>
+            </div>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="card-real" data-i18n="g_card_real">Настоящее</button>
+              <button type="button" class="v4-btn v4-btn--sm" id="card-fake" data-i18n="g_card_fake">Подделка</button>
+              <button type="button" class="v4-btn v4-btn--sm" id="card-next" data-i18n="g_card_next" hidden>Дальше</button>
+            </div>
+            <p id="card-verdict" class="guide-lesson" aria-live="polite"></p>
+          </div>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_rec_title">Проверьте: вернёте ли вы аккаунт?</h4>
+            <p data-i18n="g_rec_lead">Отметьте, что уже есть у вашего главного аккаунта — почты.</p>
+            <fieldset class="guide-choices guide-choices--column">
+              <legend data-i18n="g_rec_legend">У меня уже есть:</legend>
+              <label><input type="checkbox" data-recovery="codes" /> <span data-i18n="g_rec_q_codes">Резервные коды, сохранённые не на телефоне</span></label>
+              <label><input type="checkbox" data-recovery="contacts" /> <span data-i18n="g_rec_q_contacts">Действующий номер и запасная почта в настройках</span></label>
+              <label><input type="checkbox" data-recovery="second" /> <span data-i18n="g_rec_q_second">Второй способ войти: passkey на другом устройстве, второй ключ или второе приложение</span></label>
+              <label><input type="checkbox" data-recovery="sessions" /> <span data-i18n="g_rec_q_sessions">Список устройств и сеансов, просмотренный в этом году</span></label>
+              <label><input type="checkbox" data-recovery="simpin" /> <span data-i18n="g_rec_q_simpin">PIN-код на SIM-карте</span></label>
+              <label><input type="checkbox" data-recovery="trusted" /> <span data-i18n="g_rec_q_trusted">Близкий человек, который знает, где лежат коды, если со мной что-то случится</span></label>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="rec-run" data-i18n="g_rec_run">Оценить</button>
+            </div>
+            <p id="rec-verdict" class="guide-lesson" role="status"></p>
+            <ul id="rec-fixes" class="guide-list"></ul>
+          </div>
+          <h4 data-i18n="g_now">Сделать сейчас</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_recovery_do_1">Сохраните резервные коды, добавьте запасную почту и проверьте номер в главных аккаунтах.</li>
+            <li data-i18n="g_recovery_do_2">Откройте «Устройства» или «Активные сеансы» в почте и Telegram и завершите незнакомые.</li>
+            <li data-i18n="g_recovery_do_3">Никому не диктуйте коды из SMS — ни «банку», ни «оператору», ни «другу». Настоящий сотрудник их не спрашивает.</li>
+            <li data-i18n="g_recovery_do_4">Открывайте важные сайты из закладок или набирая адрес, а не по ссылкам из сообщений.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Сложность и цена</span> <span data-i18n="g_recovery_cost">Бесплатно, 20 минут. Самое трудное — привычка не спешить.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Источники</span> <a href="https://pages.nist.gov/800-63-4/sp800-63b/authenticators/" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4 (2025)</a> · <a href="https://www.cisa.gov/secure-our-world/recognize-and-report-phishing" target="_blank" rel="noopener noreferrer">CISA: Recognize and Report Phishing</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="recovery" data-i18n="g_done">Отметить пройденной</button>
+        </article>
+
+        <!-- Step 4: passkeys -->
+        <article class="guide-step" id="guide-passkeys" aria-labelledby="g-passkeys-title">
+          <p class="guide-level" data-i18n="g_level_4">Ступень 4 из 6 · удобно и надёжно</p>
+          <h3 id="g-passkeys-title" data-i18n="g_passkeys_title">Passkeys: вход без пароля</h3>
+          <p data-i18n="g_passkeys_why">Passkey, или ключ входа, — замена паролю. Когда вы его создаёте, телефон или компьютер делает пару ключей: секретный остаётся на устройстве, открытый уходит на сайт. Входите вы отпечатком, лицом или PIN-кодом экрана — так же, как разблокируете телефон.</p>
+          <ul class="guide-list">
+            <li data-i18n="g_passkeys_plus_1">Его нельзя выманить: passkey привязан к адресу сайта и на подделке просто не сработает.</li>
+            <li data-i18n="g_passkeys_plus_2">На сервере нет секрета: украденная база открытых ключей взломщику ничего не даёт.</li>
+            <li data-i18n="g_passkeys_plus_3">Нечего придумывать и запоминать.</li>
+          </ul>
+          <p data-i18n="g_passkeys_lost">Потеряли телефон? Passkeys из Apple «Паролей» и Google Password Manager хранятся в облаке в зашифрованном виде и появятся на новом телефоне после входа в аккаунт. Поэтому заведите passkey на двух устройствах, а для облачного аккаунта держите резервные коды.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_pk_title">Попробуйте: почему фишинг не сработает</h4>
+            <p data-i18n="g_pk_lead">Вы перешли на сайт банка по ссылке из сообщения. Выберите, какой сайт открылся, и нажмите «Войти».</p>
+            <fieldset class="guide-choices guide-choices--column">
+              <legend data-i18n="g_pk_legend">Открылся сайт:</legend>
+              <label><input type="radio" name="pk-site" value="real" checked /> <span class="mono">bank.example</span> <span data-i18n="g_pk_site_real">— настоящий</span></label>
+              <label><input type="radio" name="pk-site" value="fake" /> <span class="mono">bank-example.secure-login.site</span> <span data-i18n="g_pk_site_fake">— подделка</span></label>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="pk-run" data-i18n="g_pk_run">Войти</button>
+            </div>
+            <div class="guide-compare">
+              <div>
+                <p class="guide-caption" data-i18n="g_pk_col_password">С паролем</p>
+                <p id="pk-password" class="guide-note" aria-live="polite"></p>
+              </div>
+              <div>
+                <p class="guide-caption" data-i18n="g_pk_col_passkey">С passkey</p>
+                <p id="pk-passkey" class="guide-note" aria-live="polite"></p>
+              </div>
+            </div>
+            <p data-i18n="g_pk_breach_lead">А теперь взломщик украл базу самого банка.</p>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="pk-breach" data-i18n="g_pk_breach">Взломать сервер</button>
+            </div>
+            <div id="pk-db" class="guide-compare" hidden>
+              <div>
+                <p class="guide-caption" data-i18n="g_pk_col_password">С паролем</p>
+                <p id="pk-db-password" class="guide-hex"></p>
+                <p class="guide-note" data-i18n="g_pk_db_password">Хранится отпечаток (хеш) пароля. Его можно перебирать, и слабый пароль найдётся.</p>
+              </div>
+              <div>
+                <p class="guide-caption" data-i18n="g_pk_col_passkey">С passkey</p>
+                <p id="pk-db-passkey" class="guide-hex"></p>
+                <p class="guide-note" data-i18n="g_pk_db_passkey">Хранится открытый ключ. Он только проверяет подпись — войти с ним нельзя.</p>
+              </div>
+            </div>
+          </div>
+          <h4 data-i18n="g_now">Сделать сейчас</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_passkeys_do_1">Откройте настройки безопасности аккаунта Google, Apple или Microsoft и создайте ключ входа (passkey).</li>
+            <li data-i18n="g_passkeys_do_2">Когда сайт предлагает «Войти с ключом входа», соглашайтесь: телефон спросит отпечаток или PIN.</li>
+            <li data-i18n="g_passkeys_do_3">Заведите passkey и на втором устройстве — или храните его в менеджере паролей, который синхронизирует ключи.</li>
+            <li data-i18n="g_passkeys_do_4">Пароль пока не удаляйте: у многих сайтов он остаётся запасным входом, так что пусть он будет длинным и своим.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Сложность и цена</span> <span data-i18n="g_passkeys_cost">Бесплатно, 2 минуты на сайт. Нужна свежая система: iOS 16, Android 9 и новее, современный Chrome, Safari или Edge.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Источники</span> <a href="https://fidoalliance.org/passkeys/" target="_blank" rel="noopener noreferrer">FIDO Alliance: Passkeys</a> · <a href="https://pages.nist.gov/800-63-4/sp800-63b/syncable/" target="_blank" rel="noopener noreferrer">NIST SP 800-63B-4, Syncable Authenticators</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="passkeys" data-i18n="g_done">Отметить пройденной</button>
+        </article>
+
+        <!-- Step 5: hardware keys -->
+        <article class="guide-step" id="guide-keys" aria-labelledby="g-keys-title">
+          <p class="guide-level" data-i18n="g_level_5">Ступень 5 из 6 · для тех, кто под прицелом</p>
+          <h3 id="g-keys-title" data-i18n="g_keys_title">Аппаратные ключи: вход, который нельзя подделать</h3>
+          <p data-i18n="g_keys_why">Аппаратный ключ — устройство размером с флешку (USB, NFC или Bluetooth), внутри которого живёт ключ входа. Его нельзя скопировать, выманить или вытащить вирусом: чтобы войти, ключ надо держать в руках и коснуться его. Работают ключи по стандартам FIDO2 и U2F.</p>
+          <p data-i18n="g_keys_who">Кому он нужен: журналистам, активистам, чиновникам, администраторам систем — всем, у кого крупные деньги или доступ к чужим данным. Обычному человеку чаще всего хватает passkeys.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_keyq_title">Проверьте: нужен ли вам ключ</h4>
+            <fieldset class="guide-choices guide-choices--column" data-keyq="who">
+              <legend data-i18n="g_keyq_who">Кто вы?</legend>
+              <label><input type="radio" name="keyq-who" value="regular" /> <span data-i18n="g_keyq_who_regular">Обычный пользователь</span></label>
+              <label><input type="radio" name="keyq-who" value="public" /> <span data-i18n="g_keyq_who_public">Публичный человек: журналист, блогер, чиновник</span></label>
+              <label><input type="radio" name="keyq-who" value="admin" /> <span data-i18n="g_keyq_who_admin">Администратор или разработчик с доступом к чужим данным</span></label>
+            </fieldset>
+            <fieldset class="guide-choices guide-choices--column" data-keyq="stake">
+              <legend data-i18n="g_keyq_stake">Что потеряете при взломе?</legend>
+              <label><input type="radio" name="keyq-stake" value="personal" /> <span data-i18n="g_keyq_stake_personal">Переписку и фото</span></label>
+              <label><input type="radio" name="keyq-stake" value="money" /> <span data-i18n="g_keyq_stake_money">Деньги, бизнес</span></label>
+              <label><input type="radio" name="keyq-stake" value="systems" /> <span data-i18n="g_keyq_stake_systems">Доступ к системам компании или государственным данным</span></label>
+            </fieldset>
+            <fieldset class="guide-choices" data-keyq="targeted">
+              <legend data-i18n="g_keyq_targeted">Вас уже пытались взломать — именно вас?</legend>
+              <label><input type="radio" name="keyq-targeted" value="no" /> <span data-i18n="g_answer_no">Нет</span></label>
+              <label><input type="radio" name="keyq-targeted" value="yes" /> <span data-i18n="g_answer_yes">Да</span></label>
+            </fieldset>
+            <fieldset class="guide-choices" data-keyq="carry">
+              <legend data-i18n="g_keyq_carry">Готовы носить ключ с собой и хранить запасной?</legend>
+              <label><input type="radio" name="keyq-carry" value="yes" /> <span data-i18n="g_answer_yes">Да</span></label>
+              <label><input type="radio" name="keyq-carry" value="no" /> <span data-i18n="g_keyq_carry_no">Скорее нет</span></label>
+            </fieldset>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="keyq-run" data-i18n="g_keyq_run">Узнать</button>
+            </div>
+            <p id="keyq-verdict" class="guide-lesson" role="status"></p>
+          </div>
+          <h4 data-i18n="g_now">Сделать сейчас</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_keys_do_1">Купите два ключа известного производителя — например, YubiKey, Google Titan, Feitian или Token2: основной и запасной.</li>
+            <li data-i18n="g_keys_do_2">Добавьте оба в почту, менеджер паролей и рабочие аккаунты; запасной храните дома.</li>
+            <li data-i18n="g_keys_do_3">Если вас могут атаковать целенаправленно, включите Google Advanced Protection — эта программа пускает в аккаунт только с ключом или passkey.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Сложность и цена</span> <span data-i18n="g_keys_cost">Ключ стоит примерно 25–60 долларов, нужно два. Настройка — 10 минут на сервис.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Источники</span> <a href="https://fidoalliance.org/fido2/" target="_blank" rel="noopener noreferrer">FIDO Alliance: FIDO2</a> · <a href="https://landing.google.com/advancedprotection/" target="_blank" rel="noopener noreferrer">Google Advanced Protection Program</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="keys" data-i18n="g_done">Отметить пройденной</button>
+        </article>
+
+        <!-- Step 6: quantum computers -->
+        <article class="guide-step" id="guide-quantum" aria-labelledby="g-quantum-title">
+          <p class="guide-level" data-i18n="g_level_6">Ступень 6 из 6 · на будущее</p>
+          <h3 id="g-quantum-title" data-i18n="g_quantum_title">Квантовые компьютеры: что под угрозой на самом деле</h3>
+          <p data-i18n="g_quantum_why">Квантовый компьютер считает иначе, чем обычный, и некоторые задачи решает несравнимо быстрее. Машин, способных взломать современное шифрование, пока нет, но к ним готовятся заранее.</p>
+          <ul class="guide-list">
+            <li data-i18n="g_quantum_threat">Под угрозой — шифрование с открытым ключом: RSA и эллиптические кривые (ECC). На них держатся HTTPS, мессенджеры и электронные подписи, а мощный квантовый компьютер вскроет их алгоритмом Шора. Отсюда угроза «собери сейчас — расшифруй потом»: зашифрованный трафик можно записать сегодня и прочитать, когда машина появится.</li>
+            <li data-i18n="g_quantum_safe">Почти не под угрозой — симметричное шифрование (AES) и хеши паролей. Против них есть только алгоритм Гровера, который как бы делит длину ключа пополам. AES-256 и длинный пароль выдерживают это с запасом.</li>
+            <li data-i18n="g_quantum_now">Что уже происходит: в августе 2024 года NIST утвердил первые постквантовые стандарты — FIPS 203 (ML-KEM, обмен ключами), FIPS 204 (ML-DSA, подписи) и FIPS 205. Chrome с версии 124 (2024) по умолчанию сочетает старый обмен ключами с новым — это называют гибридным обменом. Так же защищены iMessage (PQ3, с 2024 года), Signal (с 2023 года, а с 2025-го — каждое сообщение) и системы Apple 26-й версии. К концу 2025 года больше половины запросов людей к Cloudflare уже шли с постквантовым шифрованием.</li>
+            <li data-i18n="g_quantum_plan">США наметили перевести государственные системы на новые алгоритмы к 2035 году, самые важные — к 2030–2031 году (NIST IR 8547, октябрь 2026).</li>
+          </ul>
+          <p data-i18n="g_quantum_you">Что это значит для вас: обновляйте браузер, телефон и мессенджеры — новая защита приходит с обновлениями. Длинному уникальному паролю квантовый перебор не страшен. Passkeys пока подписаны обычными алгоритмами, и их переведут на постквантовые так же, обновлениями. Паниковать и менять всё прямо сейчас не нужно.</p>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_q_title">Попробуйте: доживёт ли тайна до квантового компьютера</h4>
+            <p data-i18n="g_q_lead">Выберите, что вы отправляете сегодня, и когда, по-вашему, появится квантовый компьютер, способный взломать RSA. Точной даты не знает никто.</p>
+            <div class="gen-control">
+              <label for="q-data" data-i18n="g_q_data">Что отправляете</label>
+              <select id="q-data">
+                <option value="chat" data-i18n="g_q_data_chat">Личная переписка — тайна лет на 10</option>
+                <option value="medical" data-i18n="g_q_data_medical">Медицинская карта — лет на 50</option>
+                <option value="passport" data-i18n="g_q_data_passport">Паспортные данные — лет на 30</option>
+                <option value="business" data-i18n="g_q_data_business">Коммерческая тайна — лет на 7</option>
+                <option value="password" data-i18n="g_q_data_password">Пароль от сайта — до смены, около года</option>
+              </select>
+            </div>
+            <div class="gen-control">
+              <label for="q-year" data-i18n="g_q_year">Год квантового компьютера</label>
+              <input type="range" id="q-year" min="2028" max="2060" value="2035" />
+              <output id="q-year-out" for="q-year">2035</output>
+            </div>
+            <label class="guide-switch"><input type="checkbox" id="q-pq" /> <span data-i18n="g_q_pq">Канал уже защищён постквантовым шифрованием</span></label>
+            <svg id="q-line" class="q-line" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-labelledby="q-verdict">
+              <rect class="q-axis" x="0" y="5.5" width="100" height="1"></rect>
+              <rect id="q-life" class="q-life" x="0" y="3" width="0" height="6"></rect>
+              <rect id="q-machine" class="q-machine" x="0" y="0" width="1" height="12"></rect>
+            </svg>
+            <p id="q-verdict" class="guide-lesson" aria-live="polite"></p>
+          </div>
+          <div class="guide-play">
+            <h4 class="guide-play-title" data-i18n="g_gr_title">Посчитайте: Гровер против пароля</h4>
+            <p data-i18n="g_gr_lead">Возьмите энтропию своего пароля — её показывает анализатор — и посмотрите, сколько останется против квантового перебора.</p>
+            <div class="gen-control">
+              <label for="gr-bits" data-i18n="g_gr_bits">Энтропия, бит</label>
+              <input type="range" id="gr-bits" min="20" max="200" value="60" />
+              <output id="gr-bits-out" for="gr-bits">60</output>
+            </div>
+            <div class="guide-actions">
+              <button type="button" class="v4-btn v4-btn--sm" id="gr-from" data-i18n="g_gr_from" hidden>Взять из анализатора</button>
+            </div>
+            <p id="gr-out" class="guide-lesson" aria-live="polite"></p>
+          </div>
+          <h4 data-i18n="g_now">Сделать сейчас</h4>
+          <ol class="guide-todo">
+            <li data-i18n="g_quantum_do_1">Включите автообновление телефона, компьютера, браузера и мессенджеров.</li>
+            <li data-i18n="g_quantum_do_2">Для переписки, которая должна оставаться тайной годами, выбирайте мессенджер с постквантовым шифрованием, например Signal или iMessage.</li>
+            <li data-i18n="g_quantum_do_3">Пароли и менеджер паролей оставьте как есть: длинный пароль и AES-256 квантовый перебор не берёт.</li>
+          </ol>
+          <p class="guide-cost"><span class="guide-cost-label" data-i18n="g_cost">Сложность и цена</span> <span data-i18n="g_quantum_cost">Бесплатно: почти всё делают за вас обновления.</span></p>
+          <p class="guide-sources"><span data-i18n="g_sources">Источники</span> <a href="https://csrc.nist.gov/news/2024/postquantum-cryptography-fips-approved" target="_blank" rel="noopener noreferrer">NIST: FIPS 203, 204, 205 (2024)</a> · <a href="https://csrc.nist.gov/pubs/ir/8547/final" target="_blank" rel="noopener noreferrer">NIST IR 8547 (2026)</a> · <a href="https://blog.google/chromium/advancing-our-amazing-bet-on-asymmetric/" target="_blank" rel="noopener noreferrer">Chromium (2024)</a> · <a href="https://security.apple.com/blog/imessage-pq3/" target="_blank" rel="noopener noreferrer">Apple: iMessage PQ3</a> · <a href="https://support.apple.com/en-us/122756" target="_blank" rel="noopener noreferrer">Apple: quantum-secure TLS</a> · <a href="https://signal.org/blog/spqr/" target="_blank" rel="noopener noreferrer">Signal: SPQR (2025)</a> · <a href="https://blog.cloudflare.com/pq-2025/" target="_blank" rel="noopener noreferrer">Cloudflare (2025)</a></p>
+          <button type="button" class="v4-btn v4-btn--sm guide-done" data-guide-done="quantum" data-i18n="g_done">Отметить пройденной</button>
+        </article>
+      </section>
+
       <!-- FAQ -->
       <section class="faq" aria-label="FAQ">
         <h2 data-i18n="faq_title">Частые вопросы</h2>
@@ -297,13 +657,13 @@
         <details class="faq-item"><summary data-i18n="faq_q2">Как работает брутфорс?</summary><p data-i18n="faq_a2">Брутфорс — это метод перебора всех возможных комбинаций символов. Современные GPU могут проверять миллиарды хешей в секунду. Наш сервис моделирует атаку со скоростью 1 млрд попыток/сек.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q3">Что такое словарная атака?</summary><p data-i18n="faq_a3">Словарная атака использует списки распространённых паролей из реальных утечек. Базы вроде RockYou содержат миллионы паролей. Если ваш пароль есть в такой базе — он будет взломан за секунды.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q4">Зачем нужен менеджер паролей?</summary><p data-i18n="faq_a4">Менеджер паролей генерирует и хранит уникальные сложные пароли для каждого сервиса. Вам нужно помнить только один мастер-пароль. Это решает проблему повторного использования паролей.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q5">Что такое двухфакторная аутентификация (2FA)?</summary><p data-i18n="faq_a5">2FA добавляет второй уровень защиты: помимо пароля нужно подтвердить вход кодом из SMS, приложения (TOTP) или физического ключа (FIDO2). Даже если пароль украден, аккаунт останется защищённым.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q6">Что такое passkeys?</summary><p data-i18n="faq_a6">Passkeys — это современная замена паролей на основе криптографии с открытым ключом (FIDO2/WebAuthn). Вход происходит через биометрию или PIN устройства. Passkeys не могут быть украдены фишингом.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q7">Что рекомендует стандарт NIST SP 800-63B?</summary><p data-i18n="faq_a7">NIST рекомендует: минимум 8 символов (лучше 15+), проверку по спискам утечек, запрет последовательностей и повторов, НЕ требовать обязательную смену паролей без причины.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q5">Что такое двухфакторная аутентификация (2FA)?</summary><p data-i18n="faq_a5">2FA добавляет второй уровень защиты: помимо пароля нужно подтвердить вход кодом из SMS, приложения (TOTP) или физического ключа (FIDO2). Даже если пароль украден, аккаунт останется защищённым.</p><p class="faq-more"><a href="#guide-twofa" data-i18n="faq_more">Подробнее — во вкладке «Защита»</a></p></details>
+        <details class="faq-item"><summary data-i18n="faq_q6">Что такое passkeys?</summary><p data-i18n="faq_a6">Passkeys — это современная замена паролей на основе криптографии с открытым ключом (FIDO2/WebAuthn). Вход происходит через биометрию или PIN устройства. Passkeys не могут быть украдены фишингом.</p><p class="faq-more"><a href="#guide-passkeys" data-i18n="faq_more">Подробнее — во вкладке «Защита»</a></p></details>
+        <details class="faq-item"><summary data-i18n="faq_q7">Что рекомендует стандарт NIST SP 800-63B?</summary><p data-i18n="faq_a7">Новая редакция NIST SP 800-63B-4 (2025): не меньше 15 символов, если пароль — единственная защита, и не меньше 8 вместе со вторым шагом входа; пароль сверяют со списками утёкших; никаких обязательных «цифра + заглавная» и смены по расписанию — только после утечки; менеджеры паролей и вставка из буфера должны работать.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q8">Что такое rainbow tables?</summary><p data-i18n="faq_a8">Rainbow tables — это предвычисленные таблицы хешей для быстрого обратного поиска пароля по хешу. Защита: использование «salt» (случайной добавки) при хешировании делает rainbow tables бесполезными.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q9">Когда фраза лучше пароля?</summary><p data-i18n="faq_a9">Когда пароль приходится помнить или набирать руками: мастер-пароль менеджера, вход в компьютер, пароль на телефоне. Пять случайных слов из большого словаря с цифрами дают около 75 бит — столько же, сколько 12 случайных символов, — но их легче запомнить и набрать без ошибок. Для всего, что хранит менеджер паролей, удобнее случайный пароль: его не нужно помнить.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q10">Как работает этот генератор?</summary><p data-i18n="faq_a10">Целиком в вашем браузере: случайность берётся из crypto.getRandomValues, на сервер ничего не уходит. Каждый символ и каждое слово выбираются равновероятно, без перекоса. Похожие символы (l, I, 1, O, 0) по умолчанию убраны, один символ дважды подряд не встаёт. Фразы — из словаря в 3 237 русских или 7 727 английских слов (слово из английского словаря EFF даёт 12,9 бита). Энтропия под результатом посчитана точно по настройкам, а не оценена по виду пароля.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q11">Взломают ли пароли квантовые компьютеры?</summary><p data-i18n="faq_a11">Для перебора паролей квантовый компьютер даёт в лучшем случае ускорение по алгоритму Гровера — как если бы у пароля стало вдвое меньше бит. Пароль на 100 бит и больше остаётся недосягаемым и тогда. Реальная угроза сегодня другая: утечки баз и один пароль на несколько сайтов.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q11">Взломают ли пароли квантовые компьютеры?</summary><p data-i18n="faq_a11">Для перебора паролей квантовый компьютер даёт в лучшем случае ускорение по алгоритму Гровера — как если бы у пароля стало вдвое меньше бит. Пароль на 100 бит и больше остаётся недосягаемым и тогда. Реальная угроза сегодня другая: утечки баз и один пароль на несколько сайтов.</p><p class="faq-more"><a href="#guide-quantum" data-i18n="faq_more">Подробнее — во вкладке «Защита»</a></p></details>
       </section>
 
       <!-- Education -->
@@ -311,7 +671,7 @@
         <article class="education-card">
           <h2 data-i18n="edu_good_title">Что делает пароль хорошим?</h2>
           <ul>
-            <li data-i18n="edu_good_1">Длина 12&ndash;16 символов и больше.</li>
+            <li data-i18n="edu_good_1">Длина от 15 символов, лучше больше.</li>
             <li data-i18n="edu_good_2">Смешанный регистр, цифры и удобные спецсимволы.</li>
             <li data-i18n="edu_good_3">Фраза, которую легко представить, но сложно угадать.</li>
             <li data-i18n="edu_good_4">Уникальность для каждого сайта + менеджер паролей.</li>
@@ -332,7 +692,7 @@
     </main>
 
     <footer class="v4-foot">
-      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.10.0</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Сказать спасибо или сообщить об ошибке</a></span>
+      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.11.0</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Сказать спасибо или сообщить об ошибке</a></span>
       <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль не покидает браузер</span>
     </footer>
     </div>
