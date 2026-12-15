@@ -74,7 +74,6 @@ export default {
 
   times: { one: 'time', many: 'times' },
 
-  words: ['Summit', 'Beacon', 'Cedar', 'Sunrise', 'Breeze', 'Anchor', 'Sail', 'Comet'],
 
   errors: {
     not_string: 'The password must be a string.',

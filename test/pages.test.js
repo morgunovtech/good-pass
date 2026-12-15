@@ -649,6 +649,17 @@ describe('Pages static files', () => {
   // to CHANGELOG.md on GitHub), then the privacy line, and nothing else. Each «·» follows a
   // no-break space, so a wrapped line never starts with one. The year is the fallback for a
   // browser without scripts: i18n.js moves it with the visitor's clock (test/i18n.test.js).
+  // Enter in the field submits the form; a named field would put the password
+  // in the address of the next request. app.js cancels the submit as well.
+  it('the password field has no name, so no form submission can carry it', async () => {
+    for (const page of ['index.html', 'en/index.html']) {
+      const html = await readFile(new URL(`../public/${page}`, import.meta.url), 'utf8');
+      const field = /<input id="password-input"[^>]*>/.exec(html)[0];
+      assert.doesNotMatch(field, /\sname=/, page);
+    }
+    assert.match(await readFile(new URL('../public/app.js', import.meta.url), 'utf8'), /addEventListener\('submit', \(event\) => event\.preventDefault\(\)\)/);
+  });
+
   for (const page of ['index.html', '404.html']) {
     it(`${page}: the family footer with the build mark`, async () => {
       const html = await readFile(new URL(`../public/${page}`, import.meta.url), 'utf8');

@@ -348,6 +348,19 @@ export function findFragments(password) {
       if (length >= 4 && (!best || length > best.length)) best = { index: i, length };
     }
   }
+  // The analyzer's own list too: «7890» goes from 9 to 0, which the run above does not count.
+  const joined = lower.join('');
+  for (const seq of COMMON_SEQUENCES) {
+    for (let from = joined.indexOf(seq); from >= 0; from = joined.indexOf(seq, from + 1)) {
+      const index = [...joined.slice(0, from)].length;
+      if (best && index <= best.index + best.length && best.index <= index + seq.length) {
+        const end = Math.max(best.index + best.length, index + seq.length);
+        best = { index: Math.min(best.index, index), length: end - Math.min(best.index, index) };
+      } else if (!best || seq.length > best.length) {
+        best = { index, length: seq.length };
+      }
+    }
+  }
   if (best) fragments.sequence = { fragment: slice(chars, best.index, best.length), index: best.index };
 
   const date = /\d{2}[./-]\d{2}[./-]\d{4}/.exec(typed) ?? /(?:19|20)\d{2}/.exec(typed);

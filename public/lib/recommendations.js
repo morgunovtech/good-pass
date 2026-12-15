@@ -1,6 +1,7 @@
 import { analyzePassword, findFragments } from './passwordAnalyzer.js';
 import { messagesFor } from './i18n/index.js';
 import { DIGITS, SEPARATOR_SYMBOLS, capitalize, pick, randomInt } from './generate.js';
+import { WORDLISTS } from '../wordlists.js';
 
 // Advice on this very password: what to change in it, where, and an example
 // of the password with that change. The page runs this in the browser; the API
@@ -13,6 +14,14 @@ const STRONG_BITS = 90;
 
 function fill(template, params) {
   return template.replace(/\{(\w+)\}/g, (whole, key) => (key in params ? String(params[key]) : whole));
+}
+
+// The words the examples are made of: the large list the caller passes (the
+// page's public/words/<lang>.txt), else every themed list of the language
+// together — about 400 words, 8.6 bits a word.
+function exampleWords(words, lang) {
+  if (words?.length) return words;
+  return [...new Set(Object.values(WORDLISTS[lang] ?? WORDLISTS.ru).flat())];
 }
 
 // Words for the examples, none twice in one call.
@@ -44,12 +53,12 @@ function randomDigits(length, rand) {
  * Up to three pieces of advice for the password, the most important first:
  * the weak pieces it contains (each named, each replaced in the example), then
  * what it lacks. `words` is the word list for the examples (the page passes
- * its large one); without it, the dictionary's few words.
+ * its large one); without it, the language's themed lists.
  */
 export function generateRecommendations(password, analysis, lang, { words, rand = randomInt } = {}) {
   if (!password) return [];
   const m = messagesFor(lang);
-  const list = words?.length ? words : m.words;
+  const list = exampleWords(words, lang);
   const chars = [...password];
   const word = wordPicker(list, rand, m.locale);
   const twoWords = () => `${word()}-${word()}`;
@@ -163,7 +172,7 @@ function whatItLacks(chars, m, { word, rand }) {
  */
 export function breachRecommendation(analysis, count, lang, { words, rand = randomInt } = {}) {
   const m = messagesFor(lang);
-  const list = words?.length ? words : m.words;
+  const list = exampleWords(words, lang);
   const word = wordPicker(list, rand, m.locale);
   const parts = [];
   for (let i = 0; i < 4; i++) parts.push(word() + DIGITS[rand(10)]);

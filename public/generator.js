@@ -156,9 +156,12 @@ export async function generate() {
 }
 
 let generation = 0;
+// A batch started before the settings changed (or before another batch) is dropped.
+let batchTicket = 0;
 
 async function regenerate() {
   const ticket = ++generation;
+  batchTicket++;
   const result = await generate();
   if (ticket !== generation) return; // A newer one is on its way.
   showResult(result);
@@ -239,6 +242,7 @@ async function copyWithFeedback(button, text) {
 async function generateBatch() {
   const container = document.getElementById('batch-results');
   if (!container) return;
+  const ticket = ++batchTicket;
 
   const items = [];
   for (let i = 0; i < 5; i++) {
@@ -263,6 +267,7 @@ async function generateBatch() {
     li.append(span, btn, useBtn);
     items.push(li);
   }
+  if (ticket !== batchTicket) return;
   container.replaceChildren(...items);
   container.hidden = false;
 }

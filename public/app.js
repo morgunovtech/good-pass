@@ -58,16 +58,13 @@ document.addEventListener('langchange', () => {
     return;
   }
   clearTimeout(debounceTimer);
-  const hadWords = Boolean(loadedWords());
   runAnalysis(password, { record: false });
-  // The first switch to a language fetches its list: the examples are redone
-  // with it once it is here, if the field still holds the same password.
-  if (!hadWords) {
-    void loadWords().then((list) => {
-      if (list && input.value === password) runAnalysis(password, { record: false });
-    });
-  }
 });
+
+// The form is never sent: pressing Enter in the field would otherwise load the
+// page again with the form's fields in the address. (The field has no name
+// either, so even a page without this script puts nothing in the address.)
+input.form?.addEventListener('submit', (event) => event.preventDefault());
 
 // --- Main tabs ---
 document.querySelectorAll('[data-main-tab]').forEach((btn) => {
@@ -146,20 +143,39 @@ input.addEventListener('input', (event) => {
 // without adding it to the history again.
 function runAnalysis(password, { record = true } = {}) {
   const ticket = ++analysisTicket;
+  lastBreachCount = null;
   try {
     const lang = getLang();
     const result = analyzePassword(password, lang);
-    result.recommendations = generateRecommendations(password, result, lang, { words: loadedWords(lang) });
     lastAnalysis = result;
     renderResult(password, result);
+    renderRecommendations(adviceFor(password, result));
     if (record) addToHistory({ password, score: result.score, entropyBits: result.entropyBits });
 
     // Breach check (async, non-blocking; it reports its own failures).
     void checkBreach(password, result, ticket);
+
+    // Until the large word list is here the examples use the themed words;
+    // once it arrives they are redone, the breach check is not.
+    if (!loadedWords(lang)) {
+      void loadWords(lang).then((list) => {
+        if (list && ticket === analysisTicket) renderRecommendations(adviceFor(password, result));
+      });
+    }
   } catch {
     strengthLabel.textContent = t('status_error');
     hideSkeleton();
   }
+}
+
+// The advice for this analysis, with «change it everywhere» first when the
+// breach check found the password.
+function adviceFor(password, analysis) {
+  const lang = getLang();
+  const words = loadedWords(lang);
+  const advice = generateRecommendations(password, analysis, lang, { words });
+  if (lastBreachCount > 0) advice.unshift(breachRecommendation(analysis, lastBreachCount, lang, { words }));
+  return advice.slice(0, MAX_RECOMMENDATIONS);
 }
 
 function renderResult(password, result) {
@@ -174,9 +190,6 @@ function renderResult(password, result) {
 
   renderList(strengthsList, result.strengths, t('list_strengths_empty'));
   renderList(weaknessesList, result.weaknesses, t('list_weaknesses_empty'));
-
-  // Recommendations.
-  renderRecommendations(result.recommendations);
 }
 
 function renderRecommendations(recs) {
@@ -263,9 +276,7 @@ async function checkBreach(password, analysis, ticket) {
       breachBadge.textContent = t('breach_found', { count: match.count.toLocaleString(getLocale()) });
       breachBadge.className = 'badge badge-breach-found';
       // A leaked password needs replacing whatever its shape: that advice comes first.
-      const lang = getLang();
-      const breached = breachRecommendation(analysis, match.count, lang, { words: loadedWords(lang) });
-      renderRecommendations([breached, ...(analysis.recommendations ?? [])].slice(0, MAX_RECOMMENDATIONS));
+      renderRecommendations(adviceFor(password, analysis));
     } else {
       breachBadge.textContent = t('breach_safe');
       breachBadge.className = 'badge badge-breach-safe';

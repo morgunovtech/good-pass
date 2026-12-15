@@ -153,6 +153,9 @@ describe('findFragments: the pieces the advice names', () => {
   it('a keyboard walk, a run of digits, a year and a date', () => {
     assert.equal(findFragments('zzqwertyzz').keyboard.fragment, 'qwerty');
     assert.deepEqual(findFragments('ab98765c').sequence, { fragment: '98765', index: 2 });
+    // The analyzer's list has 7890 (9 to 0): the advice names it too, joined to a run before it.
+    assert.deepEqual(findFragments('Violet7890!Harbor').sequence, { fragment: '7890', index: 6 });
+    assert.deepEqual(findFragments('x567890').sequence, { fragment: '567890', index: 1 });
     assert.equal(findFragments('Summer2024!').date.fragment, '2024');
     assert.equal(findFragments('Ivan-01.02.1990').date.fragment, '01.02.1990');
   });

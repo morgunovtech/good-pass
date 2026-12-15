@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { breachRecommendation, generateRecommendations, MAX_RECOMMENDATIONS } from '../public/lib/recommendations.js';
 import { analyzePassword } from '../public/lib/passwordAnalyzer.js';
+import { WORDLISTS } from '../public/wordlists.js';
 
 const CYRILLIC = /[а-яё]/i;
 
@@ -108,6 +109,26 @@ describe('advice on this password (public/lib/recommendations.js)', () => {
       const inOne = rec.example.match(/[A-Z][a-z]+/g) ?? [];
       assert.equal(new Set(inOne).size, inOne.length, rec.example);
     }
+  });
+
+  it('without a list given, the examples come from all the themed words, not a handful', () => {
+    const themed = new Set(Object.values(WORDLISTS.en).flat());
+    const seen = new Set();
+    for (let i = 0; i < 40; i++) {
+      const recs = generateRecommendations('hello', analyzePassword('hello', 'en'), 'en');
+      for (const rec of recs.filter((r) => r.code === 'common' || r.code === 'lengthen')) {
+        for (const word of rec.example.match(/[A-Z][a-z]+/g) ?? []) {
+          assert.ok(themed.has(word), word);
+          seen.add(word);
+        }
+      }
+    }
+    assert.ok(seen.size > 40, `${seen.size} different words`);
+  });
+
+  it('a sequence the analyzer flags is named, so the advice never stays empty for it', () => {
+    const rec = advise('Violet7890!Harbor', 'en').find((r) => r.code === 'sequence');
+    assert.match(rec.tip, /“7890”/);
   });
 
   it('English advice is all English', () => {

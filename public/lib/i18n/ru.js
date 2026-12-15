@@ -94,7 +94,6 @@ export default {
   times: { one: 'раз', few: 'раза', many: 'раз' },
 
   // Words the recommendations append or build a phrase from.
-  words: ['Вершина', 'Маяк', 'Кедр', 'Рассвет', 'Бриз', 'Якорь', 'Парус', 'Комета'],
 
   errors: {
     not_string: 'Пароль должен быть строкой.',
