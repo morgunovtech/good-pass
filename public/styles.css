@@ -529,7 +529,8 @@ output { font-family: var(--v4-mono); font-size: 14px; min-width: 4ch; }
 @media (max-width: 420px) {
   .main-tabs { flex-wrap: nowrap; gap: 4px; }
   .v4-btn.main-tab { padding-inline: 8px; }
-  .password-form input { font-size: 16px; }
+  .password-form input[type="password"],
+  .password-form input[type="text"] { font-size: 16px; }
   .history-sidebar { width: 100%; }
 }
 
