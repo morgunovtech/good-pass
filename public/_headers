@@ -26,6 +26,26 @@
 /404.html
   X-Robots-Tag: noindex
 
+# Scripts, the stylesheet, the dictionaries and the word lists revalidate on
+# every use, as the pages do, so a release reaches a returning visitor at once
+# (an unchanged file costs a 304). Pages itself sends max-age=0 for every file,
+# but the morgunov.tech zone's Browser Cache TTL (24 days) raises a shorter
+# max-age on any file Cloudflare caches: until 1.12.1 these went out as
+# max-age=2073600, and a browser ran the new page with modules up to 24 days
+# old. «private» keeps the zone from rewriting the header (it leaves private
+# and no-store as they are); «no-cache» means keep it, but ask first.
+/*.js
+  Cache-Control: private, no-cache
+
+/*.css
+  Cache-Control: private, no-cache
+
+/*.json
+  Cache-Control: private, no-cache
+
+/*.txt
+  Cache-Control: private, no-cache
+
 # A 64 KB file of random bytes for the reachability probe
 # (Tofs_DevOps_bot/probe/probe.py). The page with its files weighs about
 # 21 KB, too light to show a connection that a provider cuts after the first
