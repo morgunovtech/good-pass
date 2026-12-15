@@ -2,7 +2,7 @@ import { WORDLISTS, MNEMONIC_ACTIONS } from './wordlists.js';
 import { getLang, getLocale, t } from './i18n.js';
 import {
   DEFAULTS, LIMITS, charKind, generatePassphrase, generateRandom, parseWordList,
-  passphraseEntropy, pick, randomEntropy
+  passphraseEntropy, pick, randomEntropy, redoOnLanguageChange
 } from './lib/generate.js';
 import { BEYOND_SECONDS, estimateBruteForceSeconds, formatDuration } from './lib/passwordAnalyzer.js';
 
@@ -133,7 +133,8 @@ export function initGenerator() {
   // Words and texts of the result follow the language, and so does a result still
   // on its way (the first passphrase waits for its list to arrive).
   document.addEventListener('langchange', () => {
-    if (document.getElementById('gen-result')?.dataset.password || generation !== shownGeneration) void regenerate();
+    const shown = Boolean(document.getElementById('gen-result')?.dataset.password);
+    if (redoOnLanguageChange(shown, generation, shownGeneration)) void regenerate();
   });
 }
 

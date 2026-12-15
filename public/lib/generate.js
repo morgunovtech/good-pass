@@ -188,3 +188,12 @@ export function charKind(c) {
   if (/\p{Nd}/u.test(c)) return 'digit';
   return 'symbol';
 }
+
+/**
+ * Whether a language change has to make the generator's result again: a result
+ * on screen speaks the old language, and so would one still on its way (a newer
+ * ticket than the one shown), such as the first passphrase waiting for its list.
+ */
+export function redoOnLanguageChange(hasResult, ticket, shownTicket) {
+  return hasResult || ticket !== shownTicket;
+}
