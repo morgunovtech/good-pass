@@ -1,4 +1,4 @@
-const CACHE_NAME = 'goodpass-v26';
+const CACHE_NAME = 'goodpass-v27';
 const STATIC_ASSETS = [
   '/',
   '/en/',
@@ -35,9 +35,14 @@ const STATIC_ASSETS = [
   '/manifest.json'
 ];
 
+// The copies come from the network, never from the browser's HTTP cache: until
+// 1.12.1 the zone sent the modules with a 24-day max-age, and a plain addAll()
+// filled a new cache with the previous release's modules under the new pages.
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(STATIC_ASSETS.map((url) => new Request(url, { cache: 'reload' })))
+    )
   );
   self.skipWaiting();
 });
