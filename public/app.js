@@ -337,7 +337,9 @@ function updateNistBadge(analysis, breachCount) {
   const password = input.value;
   const len = [...password].length;
 
-  if (len < 8) reasons.push(t('nist_reason_length'));
+  // SP 800-63B-4: 15 characters when the password is the only protection (8 only with a second
+  // sign-in step, which this page cannot see).
+  if (len < 15) reasons.push(t('nist_reason_length'));
   if (breachCount && breachCount > 0) reasons.push(t('nist_reason_breached'));
   if (/^(.)\1+$/u.test(password)) reasons.push(t('nist_reason_repeated'));
   if (analysis?.weaknessCodes?.includes('common_pattern')) reasons.push(t('nist_reason_pattern'));
