@@ -55,9 +55,10 @@ app.use((req, res, next) => {
   next();
 });
 
-// Static files with caching. The two pages are files: / is public/index.html and /en/ is
-// public/en/index.html, the English page built from it before deploy (scripts/locale-pages.mjs);
-// /en moves to /en/ as on Cloudflare Pages, its query kept. A page is never cached.
+// Static files with caching. The three pages are files: / is public/index.html, /en/ and /uz/
+// are public/en/index.html and public/uz/index.html, the English and Uzbek pages built from it
+// before deploy (scripts/locale-pages.mjs); /en and /uz move to /en/ and /uz/ as on Cloudflare
+// Pages, the query kept. A page is never cached.
 app.use(
   express.static(path.join(__dirname, '..', 'public'), {
     maxAge: process.env.NODE_ENV === 'production' ? '1d' : 0,

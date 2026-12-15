@@ -3,6 +3,10 @@
 // for fun and memory, and the generator says what it costs: 80 words is 6.3
 // bits a word. The default list is the large one of public/words/<lang>.txt
 // (12.9 bits a word in English, 11.7 in Russian), loaded by generator.js.
+// Uzbek has the themes only, Tilmoch's translation of the Russian ones (1.10.0):
+// a word the translator gave as two words or twice replaced by hand, o‘ and g‘
+// with the plain apostrophe a keyboard types (o'rik), since a passphrase is
+// typed, not read; without a large list its default is every theme together.
 // The theme names are in public/locales/.
 export const WORDLISTS = {
   ru: {
@@ -108,11 +112,125 @@ export const WORDLISTS = {
       'Olympus','Asgard','Valhalla','Avalon','Shambhala','Belovodye','Iriy','Eldorado','Atlantis','Lemuria',
       'Valkyrie','Berserker','Amazon','Titan','Cyclops','Nymph','Siren','Naiad','Dryad','Sylph'
     ]
+  },
+  uz: {
+    default: [
+      'Momaqaldiroq','Alanga','Shamol','Bulut','Qoya','Daryo',"To'lqin",'Uchqun','Qasr',"Ko'prik",
+      "So'qmoq","Ko'l",'Ayiq','Burgut',"Yo'lbars",'Boyqush','Yulduz','Oy','Quyosh','Kometa',
+      'Langar','Mayoq','Yelkan','Kedr',"To'fon","Ko'chki",'Shabada','Tuman','Tong','Shafaq',
+      'Tepalik',"Cho'qqi",'Sapfir','Yoqut','Kahrabo','Kristal','Granit','Opal','Terak','Zarang',
+      'Bahodir',"Qal'a",'Soqchilik','Bandargoh',"Qarg'a",'Pantera','Delfin',"Qarchig'ay","Bo'ron",'Buran',
+      "Izg'irin","Jilg'a",'Sahar','Yalanglik','Daraxtzor','Dara','Kanyon','Jarlik','Plato','Dovon',
+      'Voha','Dasht','Tayga','Savanna','Preriya','Fyord','Laguna','Arxipelag','Aysberg','Vulqon',
+      'Chaqmoq','Kamalak','Polyaris','Zenit','Nadir','Ekvator','Meridian','Ufq','Chegara','Soqchi'
+    ],
+    nature: [
+      'Eman','Qayin',"Qarag'ay","Qoraqarag'ay",'Tol',"Qayrag'och",'Shumtol','Qoraqayin',"Jo'ka",'Kashtan',
+      'Moychechak','Atirgul','Nilufar','Binafsha','Kungaboqar','Lavanda',"Qizg'aldoq",'Lola','Orxideya','Gulsapsar',
+      'Buloq','Sharshara','Muzlik',"Ko'rfaz","Bo'g'oz",'Delta','Irmoq','Manba','Ostona','Kaskad',
+      "Yomg'ir",'Qor',"Do'l",'Qirov','Shudring','Xazonrezgi','Gullash','Toshqin','Sayozlik',"Qurg'oqchilik",
+      'Momaqaldiroq','Girdob','Dovul','Tayfun','Quyun','Musson','Passat','Siklon','Bora','Mistral',
+      'Marjon','Aqiq','Dur','Malaxit','Topaz','Ametist','Zumrad','Nefrit','Obsidian','Bazalt',
+      'Magma','Loy','Qum','Marmar','Slanets','Kvars','Slyuda','Chaqmoqtosh',"Bo'r",'Pemza',
+      "Yo'sin",'Qirqquloq','Lishaynik','Ignabarg','Qamish','Shakarqamish','Chirmovuq','Liana','Bambuk','Baobab'
+    ],
+    space: [
+      'Galaktika','Tumanlik','Kvazar','Pulsar','Neytron','Proton','Foton','Plazma','Orbita','Tutilish',
+      'Merkuriy','Venera','Mars','Yupiter','Saturn','Uran','Neptun','Pluton','Serera','Erida',
+      'Sirius','Vega','Altair','Deneb','Betelgeyze','Rigel','Antares','Kapella','Aldebaran','Arktur',
+      'Andromeda','Orion','Kassiopeya','Persey','Sefey','Lira','Oqqush','Qavs','Chayon','Egizaklar',
+      'Asteroid','Bolid','Meteor','Apogey','Perigey','Zenit','Ekliptika','Singulyarlik','Ufq','Akkretsiya',
+      'Kosmonavt','Skafandr','Teleskop',"Yo'ldosh",'Raketa','Shattl','Tutashuv','Vaznsizlik','Vakuum','Ionosfera',
+      'Nova','Qizil','Oq','Mitti','Gigant','Kvark','Qora','Tuynuk','Halqa','Spiral',
+      'Regolit','Krater','Rigol','Kallisto','Yevropa','Titan','Ganimed','Triton','Xaron','Io'
+    ],
+    food: [
+      'Pirog','Borsh',"Bo'tqa",'Quymoq','Chuchvara','Varenik','Sirnik','Kulebyaka','Rasstegay','Okroshka',
+      'Olma','Olcha',"Olxo'ri",'Nok','Shaftoli',"O'rik",'Malina','Klyukva',"Qorag'at",'Chernika',
+      'Dolchin','Vanil',"Za'faron",'Zanjabil','Muskat','Rayhon',"Tog'jambil",'Kashnich','Kardamon','Zarchava',
+      'Asal',"Sariyog'",'Qaymoq','Tvorog','Kefir','Ryajenka','Smetana','Qatiq','Ayron','Qimiz',
+      'Non','Baget','Kruassan','Chiabatta','Lavash','Karavay','Kalach','Bublik','Ponchik','Krendel',
+      'Bodom','Funduk',"Yong'oq",'Keshyu','Pista',"Yeryong'oq",'Kokos','Kashtan','Jiyda','Pekan',
+      'Choy','Qahva','Kakao','Kompot','Mors','Kisel','Sbiten','Kvas','Limonad','Smuzi',
+      'Qovoq','Lavlagi','Sabzi',"Sholg'om",'Rediska','Karam','Bodring','Pomidor','Qalampir','Baqlajon'
+    ],
+    animals: [
+      "Bo'rsiq",'Qunduz','Suvsar','Tipratikan','Sobol','Olmaxon','Sichqon','Sassiqkuzan','Latcha','Quyon',
+      'Silovsin','Puma','Qoplon','Gepard','Yaguar','Sher',"Bo'ri",'Tulki',"Chiyabo'ri",'Koyot',
+      'Flamingo','Birqozon','Qarqara','Laylak','Turna','Albatros',"Bo'ronqush",'Chayka','Qoravoy','Pingvin',
+      'Kondor','Grif','Burgut','Lochin','Kalxat',"Bo'ktargi",'Sor','Kuyka','Ukki',"Boyo'g'li",
+      'Delfin','Kasatka','Narval','Beluga','Morj','Tyulen','Lamantin','Akula','Skat','Murena',
+      'Buqalamun','Iguana','Echkemar','Kobra','Piton','Anakonda','Toshbaqa','Gekkon','Triton','Aksolotl',
+      'Tulpor','Appaluza','Bizon','Zubr',"Qo'tos",'Los',"Bug'u",'Yelik','Antilopa','Jayron',
+      'Kolibri',"Zarg'aldoq","Sa'va","Qizilto'sh",'Svirestel','Zyablik','Qorayaloq',"Chug'urchiq","To'rg'ay",'Bulbul'
+    ],
+    mythology: [
+      'Perun','Veles','Svarog','Dajdbog','Stribog','Mokosh','Lada','Yarilo','Xors','Simargl',
+      'Zevs','Afina','Apollon','Artemida','Germes','Gefest','Ares','Poseydon','Demetra','Dionis',
+      'Odin','Tor','Loki','Freyya','Baldr','Xeymdall','Tyur','Bragi','Idunn','Skadi',
+      'Anubis','Osiris','Isida','Gor','Tot','Ra','Sexmet','Bast','Nut','Maat',
+      'Qaqnus','Grifon','Yakkashox','Ajdar','Vasilisk','Ximera','Minotavr','Kentavr','Sfinks','Gidra',
+      'Myolnir','Ekskalibur','Egida','Alpomish','Gungnir','Kaladbolg','Durindana','Kusanagi','Vajra','Narsil',
+      'Olimp','Asgard','Valxalla','Avalon','Shambala','Belovodye','Iriy','Eldorado','Atlantida','Lemuriya',
+      'Valkiriya','Berserk','Amazonka','Titan','Siklop','Nimfa','Sirena','Nayada','Driada','Silfida'
+    ]
+  },
+  uz: {
+    nature: [
+      'Eman','Qayin',"Qarag'ay","Qoraqarag'ay",'Tol',"Qayrag'och",'Shumtol','Qoraqayin',"Jo'ka",'Kashtan',
+      'Moychechak','Atirgul','Nilufar','Binafsha','Kungaboqar','Lavanda',"Qizg'aldoq",'Lola','Orxideya','Gulsapsar',
+      'Buloq','Sharshara','Muzlik',"Ko'rfaz","Bo'g'oz",'Delta','Irmoq','Manba','Ostona','Kaskad',
+      "Yomg'ir",'Qor',"Do'l",'Qirov','Shudring','Xazonrezgi','Gullash','Toshqin','Sayozlik',"Qurg'oqchilik",
+      'Momaqaldiroq','Girdob','Dovul','Tayfun','Quyun','Musson','Passat','Siklon','Bora','Mistral',
+      'Marjon','Aqiq','Dur','Malaxit','Topaz','Ametist','Zumrad','Nefrit','Obsidian','Bazalt',
+      'Magma','Loy','Qum','Marmar','Slanets','Kvars','Slyuda','Chaqmoqtosh',"Bo'r",'Pemza',
+      "Yo'sin",'Qirqquloq','Lishaynik','Ignabarg','Qamish','Shakarqamish','Chirmovuq','Liana','Bambuk','Baobab'
+    ],
+    space: [
+      'Galaktika','Tumanlik','Kvazar','Pulsar','Neytron','Proton','Foton','Plazma','Orbita','Tutilish',
+      'Merkuriy','Venera','Mars','Yupiter','Saturn','Uran','Neptun','Pluton','Serera','Erida',
+      'Sirius','Vega','Altair','Deneb','Betelgeyze','Rigel','Antares','Kapella','Aldebaran','Arktur',
+      'Andromeda','Orion','Kassiopeya','Persey','Sefey','Lira','Oqqush','Qavs','Chayon','Egizaklar',
+      'Asteroid','Bolid','Meteor','Apogey','Perigey','Zenit','Ekliptika','Singulyarlik','Ufq','Akkretsiya',
+      'Kosmonavt','Skafandr','Teleskop',"Yo'ldosh",'Raketa','Shattl','Tutashuv','Vaznsizlik','Vakuum','Ionosfera',
+      'Nova','Qizil','Oq','Mitti','Gigant','Kvark','Qora','Tuynuk','Halqa','Spiral',
+      'Regolit','Krater','Rigol','Kallisto','Yevropa','Titan','Ganimed','Triton','Xaron','Io'
+    ],
+    food: [
+      'Pirog','Borsh',"Bo'tqa",'Quymoq','Chuchvara','Varenik','Sirnik','Kulebyaka','Rasstegay','Okroshka',
+      'Olma','Olcha',"Olxo'ri",'Nok','Shaftoli',"O'rik",'Malina','Klyukva',"Qorag'at",'Chernika',
+      'Dolchin','Vanil',"Za'faron",'Zanjabil','Muskat','Rayhon',"Tog'jambil",'Kashnich','Kardamon','Zarchava',
+      'Asal',"Sariyog'",'Qaymoq','Tvorog','Kefir','Ryajenka','Smetana','Qatiq','Ayron','Qimiz',
+      'Non','Baget','Kruassan','Chiabatta','Lavash','Karavay','Kalach','Bublik','Ponchik','Krendel',
+      'Bodom','Funduk',"Yong'oq",'Keshyu','Pista',"Yeryong'oq",'Kokos','Kashtan','Jiyda','Pekan',
+      'Choy','Qahva','Kakao','Kompot','Mors','Kisel','Sbiten','Kvas','Limonad','Smuzi',
+      'Qovoq','Lavlagi','Sabzi',"Sholg'om",'Rediska','Karam','Bodring','Pomidor','Qalampir','Baqlajon'
+    ],
+    animals: [
+      "Bo'rsiq",'Qunduz','Suvsar','Tipratikan','Sobol','Olmaxon','Sichqon','Sassiqkuzan','Latcha','Quyon',
+      'Silovsin','Puma','Qoplon','Gepard','Yaguar','Sher',"Bo'ri",'Tulki',"Chiyabo'ri",'Koyot',
+      'Flamingo','Birqozon','Qarqara','Laylak','Turna','Albatros',"Bo'ronqush",'Chayka','Qoravoy','Pingvin',
+      'Kondor','Grif','Burgut','Lochin','Kalxat',"Bo'ktargi",'Sor','Kuyka','Ukki',"Boyo'g'li",
+      'Delfin','Kasatka','Narval','Beluga','Morj','Tyulen','Lamantin','Akula','Skat','Murena',
+      'Buqalamun','Iguana','Echkemar','Kobra','Piton','Anakonda','Toshbaqa','Gekkon','Triton','Aksolotl',
+      'Tulpor','Appaluza','Bizon','Zubr',"Qo'tos",'Los',"Bug'u",'Yelik','Antilopa','Jayron',
+      'Kolibri',"Zarg'aldoq","Sa'va","Qizilto'sh",'Svirestel','Zyablik','Qorayaloq',"Chug'urchiq","To'rg'ay",'Bulbul'
+    ],
+    mythology: [
+      'Perun','Veles','Svarog','Dajdbog','Stribog','Mokosh','Lada','Yarilo','Xors','Simargl',
+      'Zevs','Afina','Apollon','Artemida','Germes','Gefest','Ares','Poseydon','Demetra','Dionis',
+      'Odin','Tor','Loki','Freyya','Baldr','Xeymdall','Tyur','Bragi','Idunn','Skadi',
+      'Anubis','Osiris','Isida','Gor','Tot','Ra','Sexmet','Bast','Nut','Maat',
+      'Qaqnus','Grifon','Yakkashox','Ajdar','Vasilisk','Ximera','Minotavr','Kentavr','Sfinks','Gidra',
+      'Myolnir','Ekskalibur','Egida','Alpomish','Gungnir','Kaladbolg','Durindana','Kusanagi','Vajra','Narsil',
+      'Olimp','Asgard','Valxalla','Avalon','Shambala','Belovodye','Iriy','Eldorado','Atlantida','Lemuriya',
+      'Valkiriya','Berserk','Amazonka','Titan','Siklop','Nimfa','Sirena','Nayada','Driada','Silfida'
+    ]
   }
 };
 
-// Verbs that link the words into a picture for the mnemonic tip.
 export const MNEMONIC_ACTIONS = {
   ru: ['обрушилась на', 'летит к', 'зовёт', 'сияет рядом с', 'защищает', 'встречает'],
-  en: ['crashes into', 'flies to', 'calls', 'shines next to', 'guards', 'meets']
+  en: ['crashes into', 'flies to', 'calls', 'shines next to', 'guards', 'meets'],
+  uz: ['yonida', 'ustida', 'ortida', 'oldida', 'ichida', 'tepasida']
 };

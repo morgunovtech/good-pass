@@ -8,17 +8,19 @@
     <title data-i18n="meta_title">Good Pass — проверка стойкости пароля</title>
     <meta name="description" content="Проверьте стойкость пароля: оценка энтропии, время перебора, советы по улучшению." />
     <!-- The owner hides the site from search engines while it is not ready (2026-11-25): the same
-         noindex as the X-Robots-Tag in _headers. /en/ inherits it (the rewrite of its head leaves
+         noindex as the X-Robots-Tag in _headers. /en/ and /uz/ inherit it (the rewrite of its head leaves
          this tag alone). Remove it together with that header line to be indexed again. -->
     <meta name="robots" content="noindex" />
     <link rel="canonical" href="https://good-pass.morgunov.tech/" />
-    <!-- /en/ is the same page in English: public/en/index.html, built from this one by scripts/locale-pages.mjs. -->
+    <!-- /en/ and /uz/ are the same page in English and in Uzbek (Latin): public/en/index.html and
+         public/uz/index.html, built from this one by scripts/locale-pages.mjs. -->
     <link rel="alternate" hreflang="ru" href="https://good-pass.morgunov.tech/" />
     <link rel="alternate" hreflang="en" href="https://good-pass.morgunov.tech/en/" />
+    <link rel="alternate" hreflang="uz" href="https://good-pass.morgunov.tech/uz/" />
     <link rel="alternate" hreflang="x-default" href="https://good-pass.morgunov.tech/" />
     <!-- The language of «/»: a reader who came from a page of this site stays; anyone else
          gets the first language of the browser that has an hreflang line above — so the script
-         stands after those lines, without defer. Nothing is stored. /en/ is never moved from;
+         stands after those lines, without defer. Nothing is stored. /en/ and /uz/ are never moved from;
          a crawler is not moved. -->
     <script data-cfasync="false" src="/ds/v1/lang-init.js?v=8094fba9"></script>
     <meta property="og:title" content="Good Pass — проверка стойкости пароля" />
@@ -32,6 +34,7 @@
     <meta property="og:image:alt" content="Good Pass — проверка стойкости пароля / password strength check" />
     <meta property="og:locale" content="ru_RU" />
     <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale:alternate" content="uz_UZ" />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- Yandex Webmaster ownership of good-pass.morgunov.tech (Google verifies the whole
          morgunov.tech domain by DNS). -->
@@ -56,7 +59,8 @@
         },
         "inLanguage": [
           "ru",
-          "en"
+          "en",
+          "uz"
         ],
         "sameAs": "https://github.com/morgunovtech/good-pass",
         "author": {
@@ -109,6 +113,7 @@
             <div class="v4-menu" id="lang-menu" role="menu" aria-labelledby="lang-toggle">
               <a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="true" href="/" hreflang="ru" lang="ru" data-lang="ru">Русский</a>
               <a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="false" href="/en/" hreflang="en" lang="en" data-lang="en">English</a>
+              <a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="false" href="/uz/" hreflang="uz" lang="uz" data-lang="uz">O‘zbekcha</a>
             </div>
           </div>
           <div class="v4-dropdown v4-theme">
@@ -140,6 +145,8 @@
         <header>
           <h1 id="page-title" data-i18n="page_title">Сделаем пароль по&#8209;настоящему стойким</h1>
           <p data-i18n="page_desc">Введите пароль и узнайте, сколько времени потребуется на его взлом, какие привычки делают защиту крепче и как избежать типичных ошибок.</p>
+          <!-- Shown on /uz/ only (i18n.js; the built page has no «hidden»): the Uzbek words are a machine translation. -->
+          <p class="machine-note" id="machine-note" data-i18n="machine_note" hidden>Страницу перевёл с русского машинный переводчик Tilmoch, поэтому возможны неточности.</p>
         </header>
         <form class="password-form" autocomplete="off">
           <label for="password-input" data-i18n="label_password">Ваш пароль</label>
@@ -325,7 +332,7 @@
     </main>
 
     <footer class="v4-foot">
-      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.9.0</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Сказать спасибо или сообщить об ошибке</a></span>
+      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.10.0</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Сказать спасибо или сообщить об ошибке</a></span>
       <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль не покидает браузер</span>
     </footer>
     </div>

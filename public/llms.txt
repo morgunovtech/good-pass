@@ -30,15 +30,16 @@ Two `POST` endpoints, JSON in and out (the page itself only calls the breach che
 - `POST /api/v1/analyze` with `{"password": "…", "lang": "en"}` returns the score, entropy, estimated crack time, strengths, weaknesses and advice (each with a `code`, a `tip`, an `example` and its `entropyGain`).
 - `POST /api/v1/breach-check` with `{"hashPrefix": "5BAA6"}` (the first 5 hex characters of the SHA-1) returns the matching suffixes with their counts.
 
-`lang` is `"ru"` or `"en"`; without it the answer is in Russian.
+`lang` is `"ru"`, `"en"` or `"uz"`; without it the answer is in Russian.
 
 ## Languages
 
-Russian and English: the interface, the analysis and advice, and the generator's word lists. The address names the language: https://good-pass.morgunov.tech/ is Russian, https://good-pass.morgunov.tech/en/ English. A visitor who opens `/` is moved to the language picked in the menu, else to English when the browser lists it before Russian; `/en/` opens in English for everyone.
+Russian, English and Uzbek (Latin): the interface, the analysis and advice, and the generator's word lists. The Uzbek is a machine translation by Tilmoch, and the page says so. The address names the language: https://good-pass.morgunov.tech/ is Russian, https://good-pass.morgunov.tech/en/ English, https://good-pass.morgunov.tech/uz/ Uzbek. A visitor who opens `/` is moved to the language picked in the menu, else to English when the browser lists it before Russian; `/en/` opens in English for everyone.
 
 ## Links
 
 - [Good Pass](https://good-pass.morgunov.tech/): the service
 - [Good Pass in English](https://good-pass.morgunov.tech/en/): the same page, English from the start
+- [Good Pass in Uzbek](https://good-pass.morgunov.tech/uz/): the same page in Uzbek (Latin), machine-translated
 - [Source code](https://github.com/morgunovtech/good-pass): the GitHub repository, MIT license
 - [Author](https://s.morgunov.tech/): Semyon Morgunov, who built it

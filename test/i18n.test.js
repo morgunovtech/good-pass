@@ -6,6 +6,7 @@ import { languageOfAddress, pathForLang, switchesInPlace, footerYear, forgetStor
 import { WORDLISTS, MNEMONIC_ACTIONS } from '../public/wordlists.js';
 import ruApi from '../public/lib/i18n/ru.js';
 import enApi from '../public/lib/i18n/en.js';
+import uzApi from '../public/lib/i18n/uz.js';
 import { resolveLang, langFromAcceptLanguage } from '../public/lib/i18n/index.js';
 import { analyzePassword, formatDuration } from '../public/lib/passwordAnalyzer.js';
 import { generateRecommendations } from '../public/lib/recommendations.js';
@@ -15,8 +16,13 @@ const CYRILLIC = /[а-яё]/i;
 const publicFile = (name) => readFile(new URL(`../public/${name}`, import.meta.url), 'utf8');
 const locales = {
   ru: JSON.parse(await publicFile('locales/ru.json')),
-  en: JSON.parse(await publicFile('locales/en.json'))
+  en: JSON.parse(await publicFile('locales/en.json')),
+  uz: JSON.parse(await publicFile('locales/uz.json'))
 };
+// Uzbek (Latin) as on s.morgunov.tech/uz/privacy: o‘ g‘ with U+2018, the glottal stop with U+2019.
+// U+02BB and U+02BC are the letters Unicode means, but IBM Plex draws them wide, and a page whose
+// apostrophes come in two shapes reads as two hands; a straight ' is for words typed into a password.
+const UZBEK_MARKS = /[\u02bb\u02bc`]/;
 
 // Every string inside a nested dictionary, with its path.
 function leaves(value, path = '') {
@@ -85,16 +91,17 @@ describe('the page title keeps its words together', () => {
   it('no source file holds an invisible character raw', async () => {
     // In the source they are escapes or entities, never the characters themselves:
     // a raw no-break space or non-breaking hyphen looks like an ordinary one in a diff.
-    for (const name of ['index.html', '404.html', 'locales/ru.json', 'locales/en.json', 'i18n.js', 'app.js', 'styles.css']) {
+    for (const name of ['index.html', '404.html', 'locales/ru.json', 'locales/en.json', 'locales/uz.json', 'i18n.js', 'app.js', 'styles.css']) {
       assert.doesNotMatch(await publicFile(name), /[\u00a0\u2011\u2060]/, name);
     }
   });
 });
 
 describe('interface language (public/i18n.js)', () => {
-  it('the address names the language: /en/ and under it English, anything else Russian', () => {
+  it('the address names the language: /en/ English, /uz/ Uzbek, under each the same, anything else Russian', () => {
     for (const path of ['/en/', '/en', '/en/nope', '/en/a/b']) assert.equal(languageOfAddress(path), 'en', path);
-    for (const path of ['/', '/index.html', '/english/', '/enx', '/ru/', '', undefined, null]) assert.equal(languageOfAddress(path), 'ru', String(path));
+    for (const path of ['/uz/', '/uz', '/uz/nope']) assert.equal(languageOfAddress(path), 'uz', path);
+    for (const path of ['/', '/index.html', '/english/', '/enx', '/uzb/', '/ru/', '', undefined, null]) assert.equal(languageOfAddress(path), 'ru', String(path));
   });
 
   // Which address a reader who opened «/» lands on — the browser's language, unless they came from
@@ -105,14 +112,17 @@ describe('interface language (public/i18n.js)', () => {
     for (const gone of ['localStorage.getItem', 'localStorage.setItem', 'navigator.language', 'good-pass-lang']) assert.ok(!source.includes(gone), gone);
   });
 
-  it('the two pages switch in place; elsewhere a language is a link', () => {
-    for (const path of ['/', '/en/', '/en']) assert.equal(switchesInPlace(path), true, path);
-    for (const path of ['/nope', '/en/nope', '/404.html', undefined]) assert.equal(switchesInPlace(path), false, String(path));
+  it('the three pages switch in place; elsewhere a language is a link', () => {
+    for (const path of ['/', '/en/', '/en', '/uz/', '/uz']) assert.equal(switchesInPlace(path), true, path);
+    for (const path of ['/nope', '/en/nope', '/uz/nope', '/404.html', undefined]) assert.equal(switchesInPlace(path), false, String(path));
   });
 
-  it('a switch moves the address between / and /en/ only', () => {
+  it('a switch moves the address between /, /en/ and /uz/ only', () => {
     assert.equal(pathForLang('/en/', 'ru'), '/');
     assert.equal(pathForLang('/', 'en'), '/en/');
+    assert.equal(pathForLang('/', 'uz'), '/uz/');
+    assert.equal(pathForLang('/uz/', 'en'), '/en/');
+    assert.equal(pathForLang('/uz/', 'uz'), null);
     assert.equal(pathForLang('/en/', 'en'), null);
     assert.equal(pathForLang('/', 'ru'), null);
     assert.equal(pathForLang('/index.html', 'en'), null);
@@ -120,8 +130,23 @@ describe('interface language (public/i18n.js)', () => {
 });
 
 describe('interface strings (public/locales/)', () => {
-  it('ru and en have the same keys', () => {
+  it('ru, en and uz have the same keys', () => {
     assert.deepEqual(Object.keys(locales.en).sort(), Object.keys(locales.ru).sort());
+    assert.deepEqual(Object.keys(locales.uz), Object.keys(locales.ru), 'uz.json is built from ru.json, in its order');
+  });
+
+  it('the Uzbek strings have no Cyrillic and one kind of apostrophe', () => {
+    for (const [key, value] of Object.entries(locales.uz)) {
+      assert.doesNotMatch(value, CYRILLIC, key);
+      assert.doesNotMatch(value, UZBEK_MARKS, key);
+    }
+  });
+
+  it('the machine-translation note: a sentence in each language, shown on /uz/ only', async () => {
+    for (const lang of ['ru', 'en', 'uz']) assert.match(locales[lang].machine_note, /Tilmoch/, lang);
+    const source = await publicFile('i18n.js');
+    assert.match(source, /note\.hidden = currentLang !== 'uz'/);
+    assert.match(await publicFile('index.html'), /<p class="machine-note" id="machine-note" data-i18n="machine_note" hidden>/);
   });
 
   it('the English strings have no Cyrillic', () => {
@@ -142,12 +167,12 @@ describe('interface strings (public/locales/)', () => {
 
     assert.ok(used.size > 100);
     for (const key of used) {
-      for (const lang of ['ru', 'en']) assert.ok(key in locales[lang], `${lang}.json has no "${key}"`);
+      for (const lang of ['ru', 'en', 'uz']) assert.ok(key in locales[lang], `${lang}.json has no "${key}"`);
     }
   });
 
   it('the history shows the same score labels as the API', () => {
-    for (const [lang, api] of [['ru', ruApi], ['en', enApi]]) {
+    for (const [lang, api] of [['ru', ruApi], ['en', enApi], ['uz', uzApi]]) {
       for (const [code, label] of Object.entries(api.score)) {
         assert.equal(locales[lang][`score_${code}`], label, `${lang} score_${code}`);
       }
@@ -155,7 +180,7 @@ describe('interface strings (public/locales/)', () => {
   });
 });
 
-describe('API texts (src/i18n/)', () => {
+describe('API texts (public/lib/i18n/)', () => {
   it('en has exactly the keys of ru', () => {
     const paths = (dict) => leaves(dict).map(([path]) => path.replace(/\[\d+\]$/, '[]'));
     const ruPaths = new Set(paths(ruApi));
@@ -170,6 +195,28 @@ describe('API texts (src/i18n/)', () => {
 
   it('the English texts have no Cyrillic', () => {
     for (const [path, value] of leaves(enApi)) assert.doesNotMatch(value, CYRILLIC, path);
+  });
+
+  it('uz has exactly the keys of en, no Cyrillic and one kind of apostrophe', () => {
+    const paths = (dict) => leaves(dict).map(([path]) => path);
+    assert.deepEqual(paths(uzApi), paths(enApi));
+    for (const [path, value] of leaves(uzApi)) {
+      assert.doesNotMatch(value, CYRILLIC, path);
+      assert.doesNotMatch(value, UZBEK_MARKS, path);
+    }
+    assert.equal(resolveLang('uz'), 'uz');
+    assert.equal(resolveLang('uz-Latn-UZ'), 'uz');
+    assert.equal(langFromAcceptLanguage('uz-UZ,uz;q=0.9,ru;q=0.8'), 'uz');
+  });
+
+  it('analyzes in Uzbek with no Cyrillic left; a noun after a number keeps its form', () => {
+    for (const password of ['a', 'password', 'qwerty123', 'birthday1990!A', 'weekly-check-Storm#2045', 'X$k9Lm!2qW@7nRtP']) {
+      const analysis = analyzePassword(password, 'uz');
+      const recommendations = generateRecommendations(password, analysis, 'uz');
+      assert.doesNotMatch(JSON.stringify({ analysis, recommendations }), CYRILLIC, password);
+    }
+    assert.equal(formatDuration(65, 'uz'), '1 daqiqa va 5 soniya');
+    assert.equal(formatDuration(2 * 86_400 + 3_600, 'uz'), '2 kun va 1 soat');
   });
 
   it('resolves the asked language, Russian by default', () => {
@@ -219,17 +266,18 @@ describe('API texts (src/i18n/)', () => {
 describe('passphrase word lists (public/wordlists.js)', () => {
   const themes = Object.keys(WORDLISTS.ru);
 
-  it('both languages have the same five themes, each in the theme picker after the large list', async () => {
+  it('every language has the same five themes, each in the theme picker after the large list', async () => {
     assert.deepEqual(Object.keys(WORDLISTS.en), themes);
+    assert.deepEqual(Object.keys(WORDLISTS.uz), themes);
     assert.equal(themes.length, 5);
     const html = await publicFile('index.html');
     assert.match(html, /<select id="gen-theme">\s*<option value="default"/);
     for (const theme of themes) assert.match(html, new RegExp(`<option value="${theme}"`));
-    assert.deepEqual(Object.keys(MNEMONIC_ACTIONS).sort(), ['en', 'ru']);
+    assert.deepEqual(Object.keys(MNEMONIC_ACTIONS).sort(), ['en', 'ru', 'uz']);
   });
 
   it('each theme has 80 different words', () => {
-    for (const lang of ['ru', 'en']) {
+    for (const lang of ['ru', 'en', 'uz']) {
       for (const theme of themes) {
         assert.equal(new Set(WORDLISTS[lang][theme]).size, 80, `${lang}.${theme}`);
       }
@@ -241,6 +289,18 @@ describe('passphrase word lists (public/wordlists.js)', () => {
     // into letters (eagle5 → eagles), so every digit is checked.
     for (const word of Object.values(WORDLISTS.en).flat()) {
       assert.match(word, /^[A-Z][a-z]+$/);
+      for (const suffix of ['', ...'0123456789']) {
+        const { weaknessCodes } = analyzePassword(word + suffix);
+        for (const code of ['common_pattern', 'keyboard', 'sequence']) {
+          assert.ok(!weaknessCodes.includes(code), `${word}${suffix}: ${code}`);
+        }
+      }
+    }
+  });
+
+  it('Uzbek words are Latin with the keyboard apostrophe, one word each, and none trips the analyzer', () => {
+    for (const word of Object.values(WORDLISTS.uz).flat()) {
+      assert.match(word, /^[A-Z][a-z']+$/);
       for (const suffix of ['', ...'0123456789']) {
         const { weaknessCodes } = analyzePassword(word + suffix);
         for (const code of ['common_pattern', 'keyboard', 'sequence']) {

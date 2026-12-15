@@ -1,28 +1,32 @@
-export const LANGS = ['ru', 'en'];
+export const LANGS = ['ru', 'en', 'uz'];
 let currentLang = 'ru';
 let strings = {};
 
 /**
  * The interface language is the language of the address, the rule of every
- * morgunov.tech page: /en/ and everything under it is English, anything else
- * Russian. This script asks nothing else. Which of the two a reader who opened
- * «/» lands on is decided before it runs, by the family's lang-init.js in the
- * <head>: a reader who came from a page of this site stays, anyone else gets
- * the browser's language; a link to /en/ opens in English for everyone. No
- * language is stored.
+ * morgunov.tech page: /en/ and everything under it is English, /uz/ and
+ * everything under it Uzbek (Latin), anything else Russian. This script asks
+ * nothing else. Which of the three a reader who opened «/» lands on is decided
+ * before it runs, by the family's lang-init.js in the <head>: a reader who came
+ * from a page of this site stays, anyone else gets the browser's language; a
+ * link to /en/ or /uz/ opens in its language for everyone. No language is stored.
  */
 export function languageOfAddress(path) {
-  return typeof path === 'string' && /^\/en(\/|$)/.test(path) ? 'en' : 'ru';
+  const match = typeof path === 'string' && /^\/(en|uz)(\/|$)/.exec(path);
+  return match ? match[1] : 'ru';
 }
 
+// The three pages: «/», «/en/», «/uz/».
+const PAGE = /^\/((en|uz)\/?)?$/;
+
 /**
- * The address after a switch to `lang`: / and /en/ follow the language, so a
- * copied link opens with the preview in the language on screen. Any other
- * path is not one of the two pages (null): there the menu's link is followed.
+ * The address after a switch to `lang`: /, /en/ and /uz/ follow the language,
+ * so a copied link opens with the preview in the language on screen. Any other
+ * path is not one of the three pages (null): there the menu's link is followed.
  */
 export function pathForLang(path, lang) {
-  if (typeof path !== 'string' || !/^\/(en\/?)?$/.test(path)) return null;
-  const next = lang === 'en' ? '/en/' : '/';
+  if (typeof path !== 'string' || !PAGE.test(path)) return null;
+  const next = lang === 'en' || lang === 'uz' ? `/${lang}/` : '/';
   return next === path ? null : next;
 }
 
@@ -40,7 +44,7 @@ export function forgetStoredLanguage(scope = globalThis) {
   }
 }
 
-/** / and /en/ switch in place; on any other address (404) a language is a link to its page. */
+/** /, /en/ and /uz/ switch in place; on any other address (404) a language is a link to its page. */
 /**
  * A link whose target depends on the language — the family's «say thanks or report a bug» page
  * is /thanks in Russian and /en/thanks in English: `data-i18n-href` names the key of its address.
@@ -52,7 +56,7 @@ export function applyHrefs(root, translate) {
 }
 
 export function switchesInPlace(path) {
-  return typeof path === 'string' && /^\/(en\/?)?$/.test(path);
+  return typeof path === 'string' && PAGE.test(path);
 }
 
 /**
@@ -82,7 +86,7 @@ export async function initI18n() {
   applyAll();
 
   // The language menu is the family chrome's (chrome.js opens and closes it).
-  // Its items are links to / and /en/. On those two pages the switch happens in
+  // Its items are links to /, /en/ and /uz/. On those three pages the switch happens in
   // place instead of loading again (what was typed stays), and the address
   // follows; anywhere else the link is followed, and the referrer it carries
   // is what keeps the reader on «/» (lang-init.js). The choice is stored
@@ -146,6 +150,11 @@ function applyAll() {
     item.setAttribute('aria-checked', String(item.dataset.lang === currentLang));
   });
 
+  // The Uzbek words are Tilmoch's machine translation, and the page says so
+  // under its lead; the line is there in every language, shown in Uzbek only.
+  const note = document.getElementById('machine-note');
+  if (note) note.hidden = currentLang !== 'uz';
+
   document.documentElement.lang = currentLang;
 }
 
@@ -155,5 +164,5 @@ export function getLang() {
 
 /** The interface language as a locale for numbers and times. */
 export function getLocale() {
-  return currentLang === 'en' ? 'en-US' : 'ru-RU';
+  return { en: 'en-US', uz: 'uz-UZ' }[currentLang] ?? 'ru-RU';
 }

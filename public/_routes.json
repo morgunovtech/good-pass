@@ -1,5 +1,5 @@
 {
   "version": 1,
-  "include": ["/", "/en", "/en/*", "/api/*", "/sitemap.xml"],
+  "include": ["/", "/en", "/en/*", "/uz", "/uz/*", "/api/*", "/sitemap.xml"],
   "exclude": []
 }

@@ -195,7 +195,7 @@ describe('The English page, /en/: a built file', () => {
     const root = fileURLToPath(new URL('..', import.meta.url));
     const { findings, pages } = await build(nodePath.join(root, 'ds.json'));
     assert.deepEqual(findings, []);
-    assert.deepEqual(pages.map((page) => [page.lang, page.file, page.missing]), [['en', 'public/en/index.html', []]]);
+    assert.deepEqual(pages.map((page) => [page.lang, page.file, page.missing]), [['en', 'public/en/index.html', []], ['uz', 'public/uz/index.html', []]]);
     assert.deepEqual(checkFindings(root, pages), [], 'run node scripts/locale-pages.mjs --write');
     assert.equal(pages[0].html, enHtml);
     assert.match(enHtml, /^<!DOCTYPE html>\n<!-- Built from public\/index\.html by scripts\/locale-pages\.mjs: /);
@@ -203,7 +203,9 @@ describe('The English page, /en/: a built file', () => {
     assert.deepEqual(manifest.locales, { page: 'public/index.html', words: 'scripts/locales.mjs' });
     // ds-sync moves the ?v= pins of the built page with those of the first one; the lint and the
     // chrome check read it like any page.
-    for (const list of [manifest.pages, manifest.lint.text, manifest.chrome.pages]) assert.ok(list.includes('public/en/index.html'));
+    for (const list of [manifest.pages, manifest.lint.text, manifest.chrome.pages]) {
+      for (const file of ['public/en/index.html', 'public/uz/index.html']) assert.ok(list.includes(file), file);
+    }
   });
 
   it('no Function rewrites a page: functions/ holds the API, the sitemap answer and the middleware', async () => {
@@ -286,7 +288,7 @@ describe('The English page, /en/: a built file', () => {
     for (const key of keys) assert.ok(typeof en[key] === 'string' && typeof ru[key] === 'string', key);
     const { page_title: gone, ...rest } = en;
     assert.ok(gone);
-    assert.throws(() => rewrite(indexHtml, bodyRules(rest)), /public\/locales\/en\.json has no «page_title»/);
+    assert.throws(() => rewrite(indexHtml, bodyRules(rest)), /has no «page_title», which public\/index\.html marks/);
     assert.deepEqual(rewrite(indexHtml, bodyRules(en)).missing, []);
     assert.deepEqual(rewrite('<p>no marks</p>', bodyRules(en)).missing.length, 4, 'a page that lost its marks is reported, not passed');
     assert.throws(() => rewrite('<input data-i18n-placeholder="placeholder_password">', bodyRules(en)), /has no placeholder/);
@@ -306,6 +308,78 @@ describe('The English page, /en/: a built file', () => {
       const redirect = await fetch(`${base}/en?ref=linkedin`, { redirect: 'manual' });
       assert.equal(redirect.status, 301);
       assert.equal(redirect.headers.get('location'), '/en/?ref=linkedin');
+    } finally {
+      server.close();
+    }
+  });
+});
+
+// /uz/ is built the same way from public/locales/uz.json, which scripts/tilmoch.mjs builds from
+// ru.json and the translation memory scripts/uz/locales.json (1.9.0). The page says a machine
+// translated it: the note under the description is shown there and hidden on / and /en/.
+describe('The Uzbek page, /uz/: a built file', () => {
+  let uzHtml;
+  let uz;
+  const unescape = (value) => value.replaceAll('&lt;', '<').replaceAll('&quot;', '"').replaceAll('&amp;', '&');
+
+  before(async () => {
+    uzHtml = await readFile(new URL('../public/uz/index.html', import.meta.url), 'utf8');
+    uz = JSON.parse(await readFile(new URL('../public/locales/uz.json', import.meta.url), 'utf8'));
+  });
+
+  it('has the Uzbek head, and stays out of search engines', () => {
+    const head = uzHtml.slice(0, uzHtml.indexOf('</head>'));
+    assert.match(head, /<html lang="uz" data-theme="auto">/);
+    assert.equal(meta(head, 'robots'), 'noindex');
+    assert.match(head, /<link rel="canonical" href="https:\/\/good-pass\.morgunov\.tech\/uz\/" \/>/);
+    assert.equal(meta(head, 'og:url'), 'https://good-pass.morgunov.tech/uz/');
+    assert.equal(meta(head, 'og:locale'), 'uz_UZ');
+    assert.equal(meta(head, 'og:title'), uz.meta_title);
+    assert.equal(meta(head, 'description'), pages.uz.description);
+    assert.deepEqual([...head.matchAll(/<link rel="alternate" hreflang="([a-z-]+)"/g)].map((m) => m[1]), ['ru', 'en', 'uz', 'x-default']);
+  });
+
+  it('the body is in Uzbek, the menu marks it, and the machine-translation note is shown', () => {
+    const body = uzHtml.slice(uzHtml.indexOf('</head>'));
+    for (const [, , key, text] of body.matchAll(/<([a-z][a-z0-9]*)\b[^>]*\sdata-i18n="([^"]+)"[^>]*>([^<]*)<\/\1>/g)) {
+      assert.equal(unescape(text), uz[key], key);
+    }
+    assert.match(body, new RegExp(`id="lang-toggle" aria-label="UZ — ${uz.chrome_change_language}"><span id="lang-code">UZ</span>`));
+    assert.deepEqual([...body.matchAll(/role="menuitemradio" aria-checked="true" href="([^"]+)" hreflang="([a-z]+)"/g)].map((m) => m.slice(1)), [['/uz/', 'uz']]);
+    assert.match(body, /<p class="machine-note" id="machine-note" data-i18n="machine_note">[^<]*Tilmoch[^<]*<\/p>/);
+    const russian = uzHtml.replace(/<!--[\s\S]*?-->/g, '').split('\n').filter((line) => /[а-яё]/i.test(line)).map((line) => line.trim());
+    assert.deepEqual(russian, ['"name": "Семён Моргунов",', '<a class="v4-menu-item v4-lang-link" role="menuitemradio" aria-checked="false" href="/" hreflang="ru" lang="ru" data-lang="ru">Русский</a>'], russian.join('\n'));
+  });
+
+  it('the note stays hidden on / and /en/', async () => {
+    for (const file of ['index.html', 'en/index.html']) {
+      const html = await readFile(new URL(`../public/${file}`, import.meta.url), 'utf8');
+      assert.match(html, /<p class="machine-note" id="machine-note" data-i18n="machine_note" hidden>/, file);
+    }
+  });
+
+  it('public/locales/uz.json is what scripts/tilmoch.mjs builds from ru.json and the memory', async () => {
+    const manifest = JSON.parse(await readFile(new URL('../ds.json', import.meta.url), 'utf8'));
+    assert.deepEqual(manifest.translate, [{ from: 'public/locales/ru.json', to: 'public/locales/uz.json', memory: 'scripts/uz/locales.json' }]);
+    const { buildDictionary } = await import('../scripts/tilmoch.mjs');
+    const ru = JSON.parse(await readFile(new URL('../public/locales/ru.json', import.meta.url), 'utf8'));
+    const memory = JSON.parse(await readFile(new URL('../scripts/uz/locales.json', import.meta.url), 'utf8'));
+    const { uz: built, missing } = buildDictionary(ru, memory);
+    assert.equal(missing.size, 0, 'run node scripts/tilmoch.mjs --translate');
+    assert.deepEqual(built, uz);
+  });
+
+  it('the Express server serves it, and /uz moves to /uz/ with its query', async () => {
+    const server = app.listen(0);
+    try {
+      await new Promise((resolve) => server.once('listening', resolve));
+      const base = `http://localhost:${server.address().port}`;
+      const served = await fetch(`${base}/uz/`);
+      assert.equal(served.status, 200);
+      assert.equal(await served.text(), uzHtml);
+      const redirect = await fetch(`${base}/uz?ref=t`, { redirect: 'manual' });
+      assert.equal(redirect.status, 301);
+      assert.equal(redirect.headers.get('location'), '/uz/?ref=t');
     } finally {
       server.close();
     }
@@ -486,7 +560,7 @@ describe('Pages static files', () => {
     assert.equal(data.applicationCategory, 'SecurityApplication');
     assert.equal(data.isAccessibleForFree, true);
     assert.deepEqual(data.offers, { '@type': 'Offer', price: '0', priceCurrency: 'USD' });
-    assert.deepEqual(data.inLanguage, ['ru', 'en']);
+    assert.deepEqual(data.inLanguage, ['ru', 'en', 'uz']);
     assert.equal(data.sameAs, 'https://github.com/morgunovtech/good-pass');
     // The Person of s.morgunov.tech's own JSON-LD: the same @id joins the two.
     assert.equal(data.author['@id'], 'https://s.morgunov.tech/#person');
@@ -545,9 +619,9 @@ describe('Pages static files', () => {
         assert.ok(html.includes(part), part);
       }
       assert.deepEqual([...html.matchAll(/data-theme-value="([a-z-]+)"/g)].map((m) => m[1]), ['light', 'dark', 'auto', 'high-contrast']);
-      assert.deepEqual([...html.matchAll(/class="v4-menu-item v4-lang-link"[^>]*data-lang="([a-z]+)"/g)].map((m) => m[1]), ['ru', 'en']);
+      assert.deepEqual([...html.matchAll(/class="v4-menu-item v4-lang-link"[^>]*data-lang="([a-z]+)"/g)].map((m) => m[1]), ['ru', 'en', 'uz']);
       // A language link is a plain link with its hreflang: no rel, so the page it opens gets the referrer.
-      assert.deepEqual([...html.matchAll(/<a class="v4-menu-item v4-lang-link"[^>]*\shref="([^"]+)" hreflang="([a-z]+)"/g)].map((m) => [m[1], m[2]]), [['/', 'ru'], ['/en/', 'en']]);
+      assert.deepEqual([...html.matchAll(/<a class="v4-menu-item v4-lang-link"[^>]*\shref="([^"]+)" hreflang="([a-z]+)"/g)].map((m) => [m[1], m[2]]), [['/', 'ru'], ['/en/', 'en'], ['/uz/', 'uz']]);
       assert.ok(html.indexOf('v4-dropdown v4-lang') < html.indexOf('v4-dropdown v4-theme'), 'language, then theme at the edge');
       // fonts → tokens → base → components from the design system's origin, pinned by content hash.
       const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)].map((m) => m[1]);
@@ -592,7 +666,7 @@ describe('Pages static files', () => {
     assert.equal(tags.length, 1);
     assert.equal(tags[0][0].replace(/\?v=[0-9a-f]{8}/, ''), '<script data-cfasync="false" src="/ds/v1/lang-init.js"></script>');
     const hreflang = [...head.matchAll(/<link rel="alternate" hreflang="([a-z-]+)"/g)];
-    assert.deepEqual(hreflang.map((m) => m[1]), ['ru', 'en', 'x-default']);
+    assert.deepEqual(hreflang.map((m) => m[1]), ['ru', 'en', 'uz', 'x-default']);
     assert.ok(hreflang.at(-1).index < tags[0].index, 'after the last hreflang line');
     assert.doesNotMatch(await readFile(new URL('../public/404.html', import.meta.url), 'utf8'), /lang-init\.js/);
   });

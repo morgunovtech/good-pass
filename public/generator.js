@@ -23,8 +23,9 @@ const pendingLists = new Map();
 
 /**
  * The large passphrase list of a language: public/words/<lang>.txt, or the
- * Russian one for a language without its own. Null while it cannot be had
- * (offline before the first visit): the generator then uses the themes.
+ * Russian one for a language with neither a list nor themes of its own. Null
+ * for a language with themes only (Uzbek) and while it cannot be had (offline
+ * before the first visit): the generator then uses the themes together.
  */
 export function loadWords(lang = getLang()) {
   if (largeLists.has(lang)) return Promise.resolve(largeLists.get(lang));
@@ -35,7 +36,13 @@ export function loadWords(lang = getLang()) {
   return pendingLists.get(lang);
 }
 
+// The languages with a large list in public/words/. Another language with its
+// own themes (Uzbek) takes them together, never the Russian list: a passphrase
+// in the page's own language.
+const LARGE_LISTS = new Set(['ru', 'en']);
+
 async function fetchWords(lang) {
+  if (!LARGE_LISTS.has(lang) && WORDLISTS[lang]) return null;
   for (const code of [lang, 'ru']) {
     try {
       const res = await fetch(`/words/${code}.txt`);
