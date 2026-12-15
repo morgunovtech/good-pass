@@ -130,9 +130,10 @@ export function initGenerator() {
     if (text) void copyWithFeedback(copy, text);
   });
 
-  // Words and texts of the result follow the language.
+  // Words and texts of the result follow the language, and so does a result still
+  // on its way (the first passphrase waits for its list to arrive).
   document.addEventListener('langchange', () => {
-    if (document.getElementById('gen-result')?.dataset.password) void regenerate();
+    if (document.getElementById('gen-result')?.dataset.password || generation !== shownGeneration) void regenerate();
   });
 }
 
@@ -160,6 +161,8 @@ export async function generate() {
 }
 
 let generation = 0;
+// The ticket of the result on screen; a newer ticket is a result on its way.
+let shownGeneration = 0;
 // A batch started before the settings changed (or before another batch) is dropped.
 let batchTicket = 0;
 
@@ -168,6 +171,7 @@ async function regenerate() {
   batchTicket++;
   const result = await generate();
   if (ticket !== generation) return; // A newer one is on its way.
+  shownGeneration = ticket;
   showResult(result);
   if (result.words) showMnemonic(result.words);
   else hideMnemonic();
