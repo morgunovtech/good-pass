@@ -339,6 +339,17 @@ describe('The Uzbek page, /uz/: a built file', () => {
     assert.deepEqual([...head.matchAll(/<link rel="alternate" hreflang="([a-z-]+)"/g)].map((m) => m[1]), ['ru', 'en', 'uz', 'x-default']);
   });
 
+  it('shows its own card, the template\'s goodpass-uz, and the alt says what the card says', async () => {
+    const head = uzHtml.slice(0, uzHtml.indexOf('</head>'));
+    assert.equal(meta(head, 'og:image'), 'https://good-pass.morgunov.tech/og-image-uz.png');
+    // The card's line1 is the page's title after the dash: «Parol mustahkamligini tekshirish».
+    assert.equal(meta(head, 'og:image:alt'), uz.meta_title);
+    assert.match(uz.meta_title, /^Good Pass — parol mustahkamligini tekshirish$/);
+    const png = await readFile(new URL('../public/og-image-uz.png', import.meta.url));
+    assert.equal(png.subarray(1, 4).toString(), 'PNG');
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  });
+
   it('the body is in Uzbek, the menu marks it, and the machine-translation note is shown', () => {
     const body = uzHtml.slice(uzHtml.indexOf('</head>'));
     for (const [, , key, text] of body.matchAll(/<([a-z][a-z0-9]*)\b[^>]*\sdata-i18n="([^"]+)"[^>]*>([^<]*)<\/\1>/g)) {

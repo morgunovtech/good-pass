@@ -2,7 +2,7 @@ import { WORDLISTS, MNEMONIC_ACTIONS } from './wordlists.js';
 import { getLang, getLocale, t } from './i18n.js';
 import {
   DEFAULTS, LIMITS, charKind, generatePassphrase, generateRandom, parseWordList,
-  passphraseEntropy, pick, randomEntropy
+  passphraseEntropy, pick, randomEntropy, redoOnLanguageChange
 } from './lib/generate.js';
 import { BEYOND_SECONDS, estimateBruteForceSeconds, formatDuration } from './lib/passwordAnalyzer.js';
 
@@ -24,8 +24,8 @@ const pendingLists = new Map();
 /**
  * The large passphrase list of a language: public/words/<lang>.txt, or the
  * Russian one for a language with neither a list nor themes of its own. Null
- * for a language with themes only (Uzbek) and while it cannot be had (offline
- * before the first visit): the generator then uses the themes together.
+ * while it cannot be had (offline before the first visit): the generator then
+ * uses the themes together.
  */
 export function loadWords(lang = getLang()) {
   if (largeLists.has(lang)) return Promise.resolve(largeLists.get(lang));
@@ -36,14 +36,11 @@ export function loadWords(lang = getLang()) {
   return pendingLists.get(lang);
 }
 
-// The languages with a large list in public/words/. Another language with its
-// own themes (Uzbek) takes them together, never the Russian list: a passphrase
-// in the page's own language.
-const LARGE_LISTS = new Set(['ru', 'en']);
-
+// Every page language (ru, en, uz) has a large list in public/words/ and themes
+// of its own. Without its list a language with themes takes them together, never
+// the Russian list: a passphrase in the page's own language.
 async function fetchWords(lang) {
-  if (!LARGE_LISTS.has(lang) && WORDLISTS[lang]) return null;
-  for (const code of [lang, 'ru']) {
+  for (const code of WORDLISTS[lang] ? [lang] : [lang, 'ru']) {
     try {
       const res = await fetch(`/words/${code}.txt`);
       if (!res.ok) continue;
@@ -72,7 +69,7 @@ function themeLists(lang) {
 async function currentList() {
   const theme = settings.passphrase.theme;
   if (theme !== 'default') return themeLists(getLang())[theme] ?? (await loadWords());
-  // Without the large list, every theme together (400 different words).
+  // Without the large list, every theme together (400 different words in each language).
   return (await loadWords()) ?? [...new Set(Object.values(themeLists(getLang())).flat())];
 }
 
@@ -133,9 +130,10 @@ export function initGenerator() {
     if (text) void copyWithFeedback(copy, text);
   });
 
-  // Words and texts of the result follow the language.
+  // Words and texts of the result follow the language, and so does a result still
+  // on its way (the first passphrase waits for its list to arrive).
   document.addEventListener('langchange', () => {
-    if (document.getElementById('gen-result')?.dataset.password) void regenerate();
+    if (redoOnLanguageChange(Boolean(document.getElementById('gen-result')?.dataset.password), generation, shownGeneration)) void regenerate();
   });
 }
 
@@ -163,6 +161,8 @@ export async function generate() {
 }
 
 let generation = 0;
+// The ticket of the result on screen; a newer ticket is a result on its way.
+let shownGeneration = 0;
 // A batch started before the settings changed (or before another batch) is dropped.
 let batchTicket = 0;
 
@@ -171,6 +171,7 @@ async function regenerate() {
   batchTicket++;
   const result = await generate();
   if (ticket !== generation) return; // A newer one is on its way.
+  shownGeneration = ticket;
   showResult(result);
   if (result.words) showMnemonic(result.words);
   else hideMnemonic();

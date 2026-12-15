@@ -329,26 +329,37 @@ describe('large word lists (public/words/)', () => {
   const lists = {};
   const load = async (lang) => (lists[lang] ??= parseWordList(await publicFile(`words/${lang}.txt`)));
 
-  it('the English list is the EFF large list less a few words, the Russian one has over 3,200', async () => {
+  it('the English list is the EFF large list less a few words, the Russian one has over 3,200, the Uzbek one 7,776', async () => {
     const en = await load('en');
     const ru = await load('ru');
+    const uz = await load('uz');
     assert.ok(en.length > 7700 && en.length <= 7776, `en: ${en.length}`);
     assert.ok(ru.length > 3200, `ru: ${ru.length}`);
-    for (const [lang, list] of Object.entries({ en, ru })) assert.equal(new Set(list).size, list.length, `${lang}: no word twice`);
+    assert.equal(uz.length, 7776); // 6^5: five dice pick a word, 12.9 bits each
+    for (const [lang, list] of Object.entries({ en, ru, uz })) assert.equal(new Set(list).size, list.length, `${lang}: no word twice`);
     assert.match(await publicFile('words/en.txt'), /^# .*EFF.*CC BY 3\.0/);
+    assert.match(await publicFile('words/uz.txt'), /^# .*Uzbek Wikipedia.*CC BY-SA 4\.0/);
   });
 
-  it('English words are lowercase Latin, Russian ones lowercase Cyrillic', async () => {
+  it('English and Uzbek words are lowercase Latin, Russian ones lowercase Cyrillic', async () => {
     for (const word of await load('en')) assert.match(word, /^[a-z]{3,9}$/, word);
     for (const word of await load('ru')) assert.match(word, /^[а-яё]{3,10}$/, word);
+    // No oʻ/gʻ or apostrophes: a word types the same on any keyboard.
+    for (const word of await load('uz')) assert.match(word, /^[a-z]{3,9}$/, word);
+  });
+
+  it('the Uzbek themes have no Russian drinks left', () => {
+    const food = WORDLISTS.uz.food;
+    for (const word of ['Mors', 'Kisel', 'Sbiten']) assert.ok(!food.includes(word), word);
   });
 
   it('no word, capitalised and with any digit after it, trips the analyzer', async () => {
     // A passphrase of random words should not be told it is a dictionary
     // password because one of its words is: those words are filtered out.
-    for (const lang of ['en', 'ru']) {
+    const locales = { en: 'en-US', ru: 'ru-RU', uz: 'uz-UZ' };
+    for (const lang of ['en', 'ru', 'uz']) {
       for (const word of await load(lang)) {
-        const shown = capitalize(word, lang === 'ru' ? 'ru-RU' : 'en-US');
+        const shown = capitalize(word, locales[lang]);
         for (const suffix of ['', ...'0123456789']) {
           const { weaknessCodes } = analyzePassword(shown + suffix);
           for (const code of ['common_pattern', 'keyboard', 'sequence']) {

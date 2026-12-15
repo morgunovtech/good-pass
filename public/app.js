@@ -7,6 +7,7 @@ import { initTrainer } from './trainer.js';
 import { initExport } from './export.js';
 import { initI18n, getLang, getLocale, t } from './i18n.js';
 import { initGuide } from './guide.js';
+import { hashOfTab, tabOfHash } from './lib/tabs.js';
 
 // DOM refs.
 const input = document.getElementById('password-input');
@@ -84,30 +85,26 @@ function showTab(tab) {
 }
 
 // A tab chosen on the page (its button, or a button of the guide): the address follows, so a
-// reload or a shared link opens what is on screen. Leaving the guide drops its anchor; entering it
-// puts #guide there, or keeps the #guide-<step> already there.
+// reload or a shared link opens what is on screen (public/lib/tabs.js says which fragment).
 function openTab(tab) {
   showTab(tab);
-  const hash = tab === 'guide' ? '#guide' : '';
-  if (location.hash !== hash && !(tab === 'guide' && location.hash.startsWith('#guide'))) {
-    history.replaceState(null, '', location.pathname + location.search + hash);
-  }
+  const hash = hashOfTab(tab, location.hash);
+  if (hash !== null) history.replaceState(null, '', location.pathname + location.search + hash);
 }
 
 document.querySelectorAll('[data-main-tab]').forEach((btn) => {
   btn.addEventListener('click', () => openTab(btn.dataset.mainTab));
 });
 
-// The address chosen outside the page (a link, Back and Forward): an anchor of the guide opens
-// it; going back past it to a plain address returns to the analyzer.
+// The address chosen outside the page (a link, Back and Forward): #generator opens the generator,
+// an anchor of the guide the guide; going back past them to a plain address returns to the
+// analyzer. Another anchor (the skip link's #main) leaves the tab as it is.
 function followHash() {
   const hash = location.hash;
-  if (!hash.startsWith('#guide')) {
-    if (!document.getElementById('panel-guide').hidden) showTab('analyzer');
-    return;
-  }
-  showTab('guide');
-  if (hash !== '#guide') document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  const tab = tabOfHash(hash);
+  if (tab === null) return;
+  if (document.getElementById(`panel-${tab}`).hidden) showTab(tab);
+  if (tab === 'guide' && hash !== '#guide') document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
 }
 window.addEventListener('hashchange', followHash);
 

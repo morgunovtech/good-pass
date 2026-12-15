@@ -28,7 +28,7 @@
     <meta property="og:description" content="Parolni kiriting va uni buzish uchun qancha vaqt ketishini, qanday odatlar himoyani kuchaytirishini hamda odatiy xatolardan qanday qochish kerakligini bilib oling." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://good-pass.morgunov.tech/uz/" />
-    <meta property="og:image" content="https://good-pass.morgunov.tech/og-image-en.png" />
+    <meta property="og:image" content="https://good-pass.morgunov.tech/og-image-uz.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -259,7 +259,7 @@
           <div class="gen-control">
             <label for="gen-theme" data-i18n="gen_theme">Lug‘at mavzusi</label>
             <select id="gen-theme">
-              <option value="default" data-i18n="wordlist_default">Barcha mavzular</option>
+              <option value="default" data-i18n="wordlist_default">Katta lug‘at</option>
               <option value="nature" data-i18n="wordlist_nature">Tabiat</option>
               <option value="space" data-i18n="wordlist_space">Koinot</option>
               <option value="food" data-i18n="wordlist_food">Taomlar</option>
@@ -662,8 +662,8 @@
         <details class="faq-item"><summary data-i18n="faq_q6">Passkeys nima?</summary><p data-i18n="faq_a6">Passkeys — bu ochiq kalitli kriptografiyaga (FIDO2/WebAuthn) asoslangan parollarning zamonaviy muqobilidir. Tizimga kirish qurilmaning biometrik ma’lumotlari yoki PIN-kodi orqali amalga oshiriladi. Passkeys fishing orqali o‘g‘irlanishi mumkin emas.</p><p class="faq-more"><a href="#guide-passkeys" data-i18n="faq_more">Batafsil — «Himoya» bo‘limida</a></p></details>
         <details class="faq-item"><summary data-i18n="faq_q7">NIST SP 800-63B standarti nimani tavsiya etadi?</summary><p data-i18n="faq_a7">NIST SP 800-63B-4 (2025) ning yangi tahriri: agar parol yagona himoya bo‘lsa, kamida 15 ta belgi va kirishning ikkinchi bosqichi bilan birga kamida 8 ta belgi; parol sizib chiqqan ro‘yxatlar bilan solishtiriladi; majburiy «raqam + bosh harf» va jadval bo‘yicha o‘zgartirishlar yo‘q — faqat ma’lumotlar sizib chiqqandan so‘ng; parollar menejerlari va buferdan nusxa ko‘chirib joylash ishlashi kerak.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q8">Rainbow tables nima?</summary><p data-i18n="faq_a8">Rainbow tables — bu xesh bo‘yicha parolni tezda qayta qidirib topish uchun oldindan hisoblangan xesh jadvallaridir. Himoya: xeshlashda «salt» (tasodifiy qo‘shimcha) dan foydalanish kamalak jadvallarini foydasiz qiladi.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q9">Qachon ibora paroldan afzalroq?</summary><p data-i18n="faq_a9">Parolni eslab qolish yoki qo‘lda terish kerak bo‘lganda: parollar menejerining master-paroli, kompyuterga kirish yoki telefon paroli uchun. Ruscha yoki inglizcha katta lug‘atdan olingan raqamli beshta tasodifiy so‘z taxminan 75 bit beradi — bu 12 ta tasodifiy belgi bilan barobar, — ammo ularni eslab qolish va xatosiz terish osonroq. Parollar menejerida saqlanadigan barcha ma’lumotlar uchun esa tasodifiy parol qulayroq, chunki uni eslab qolish shart emas.</p></details>
-        <details class="faq-item"><summary data-i18n="faq_q10">Bu generator qanday ishlaydi?</summary><p data-i18n="faq_a10">To‘liq brauzeringizning o‘zida: tasodifiylik crypto.getRandomValues funksiyasidan olinadi, serverga hech narsa yuborilmaydi. Har bir belgi va so‘z og‘ishlarsiz, teng ehtimollik bilan tanlanadi. O‘xshash belgilar (l, I, 1, O, 0) odatiy holatda olib tashlangan, bitta belgi ketma-ket ikki marta takrorlanmaydi. O‘zbekcha iboralar beshta mavzudagi 400 ta so‘zdan olinadi (har bir so‘z 8,6 bit beradi); rus va ingliz tillarida 3 237 va 7 727 so‘zli katta lug‘atlar bor (inglizcha EFF lug‘atida har bir so‘z 12,9 bit). Natija ostidagi entropiya parolning ko‘rinishiga qarab taxminan emas, balki sozlamalar asosida aniq hisoblangan.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q9">Qachon ibora paroldan afzalroq?</summary><p data-i18n="faq_a9">Parolni yodda saqlash yoki qo‘lda kiritish talab etilganda: parollar menejerining asosiy (master) paroli, kompyuterga kirish, telefondagi parol. Raqamlar qo‘shilgan katta lug‘atdan olingan beshta tasodifiy so‘z taxminan 75 bit entropiya beradi — bu 12 ta tasodifiy belgiga teng, biroq ularni eslab qolish va xatosiz terish ancha oson. Parollar menejeri saqlaydigan barcha boshqa ma’lumotlar uchun esa tasodifiy parol qulayroq: uni yodlab olishning hojati yo‘q.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q10">Bu generator qanday ishlaydi?</summary><p data-i18n="faq_a10">To‘liq brauzeringizda ishlaydi: tasodifiylik crypto.getRandomValues funksiyasidan olinadi, serverga hech narsa yuborilmaydi. Har bir belgi va so‘z teng ehtimollik bilan, hech qanday og‘ishlarsiz tanlanadi. O‘xshash belgilar (l, I, 1, O, 0) odatda olib tashlangan, bitta belgi ketma-ket ikki marta tushmaydi. Iboralar 3 237 ta ruscha, 7 727 ta inglizcha (EFF lug‘ati) yoki 7 776 ta o‘zbekcha so‘zdan (o‘zbekcha Vikipediyadan) iborat lug‘atdan tuziladi; inglizcha yoki o‘zbekcha lug‘atdagi bitta so‘z 12,9 bit beradi. Natija ostidagi entropiya parolning ko‘rinishiga qarab taxmin qilinmagan, balki sozlamalar asosida aniq hisoblangan.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q11">Kvant kompyuterlari parollarni buza oladimi?</summary><p data-i18n="faq_a11">Parollarni terib topishda kvant kompyuteri eng yaxshi holatda Grover algoritmi bo‘yicha tezlanish beradi — bu xuddi parolning bitlari ikki baravar kamayganidek gap. 100 bit va undan katta parollar o‘shanda ham buzib bo‘lmas darajada qolaveradi. Bugungi kunda haqiqiy xavf boshqa narsada: ma’lumotlar bazasining sizib chiqishi va bir nechta sayt uchun bitta paroldan foydalanish.</p><p class="faq-more"><a href="#guide-quantum" data-i18n="faq_more">Batafsil — «Himoya» bo‘limida</a></p></details>
       </section>
 
@@ -693,7 +693,7 @@
     </main>
 
     <footer class="v4-foot">
-      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.11.0</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Rahmat aytish yoki xato haqida xabar berish</a></span>
+      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.12.0</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Rahmat aytish yoki xato haqida xabar berish</a></span>
       <span class="v4-foot-privacy" data-i18n="footer_privacy">Parol brauzerdan tashqariga chiqmaydi</span>
     </footer>
     </div>

@@ -196,6 +196,13 @@ body {
   transition: opacity 300ms ease, transform 300ms ease; pointer-events: none;
 }
 .analysis.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+/* Until a password is analysed the section is empty: out of the layout, not just transparent.
+   Its box (about 390px, 600 on a phone, and a grid gap) stood between the tabs and the
+   generator, an empty band above it. It fades in from where it starts. */
+.analysis:not(.visible) { display: none; }
+@starting-style {
+  .analysis.visible { opacity: 0; transform: translateY(12px); }
+}
 
 .meter { position: relative; width: 100%; height: 8px; background: var(--border-soft); overflow: hidden; }
 .meter-fill {

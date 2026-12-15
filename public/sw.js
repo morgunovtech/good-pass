@@ -1,4 +1,4 @@
-const CACHE_NAME = 'goodpass-v25';
+const CACHE_NAME = 'goodpass-v26';
 const STATIC_ASSETS = [
   '/',
   '/en/',
@@ -21,11 +21,14 @@ const STATIC_ASSETS = [
   '/lib/passwordAnalyzer.js',
   '/lib/recommendations.js',
   '/lib/guide.js',
+  '/lib/tabs.js',
   '/lib/i18n/index.js',
   '/lib/i18n/ru.js',
   '/lib/i18n/en.js',
+  '/lib/i18n/uz.js',
   '/words/ru.txt',
   '/words/en.txt',
+  '/words/uz.txt',
   '/locales/ru.json',
   '/locales/en.json',
   '/locales/uz.json',

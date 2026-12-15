@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {
   DEFAULTS, DIGITS, LIMITS, LOOKALIKES, SEPARATOR_SYMBOLS, SYMBOLS,
   characterGroups, charKind, generatePassphrase, generateRandom, parseWordList,
-  passphraseEntropy, randomEntropy, randomInt
+  passphraseEntropy, randomEntropy, randomInt,
+  redoOnLanguageChange,
 } from '../public/lib/generate.js';
 import { findFragments } from '../public/lib/passwordAnalyzer.js';
 
@@ -168,5 +169,13 @@ describe('findFragments: the pieces the advice names', () => {
 
   it('places are counted in characters, not code units', () => {
     assert.equal(findFragments('🙂🙂qwerty').keyboard.index, 2);
+  });
+});
+
+describe('redoOnLanguageChange: the result follows the language', () => {
+  it('redoes a result on screen and one still on its way, nothing else', () => {
+    assert.equal(redoOnLanguageChange(true, 3, 3), true);
+    assert.equal(redoOnLanguageChange(false, 1, 0), true); // the first passphrase waits for its list
+    assert.equal(redoOnLanguageChange(false, 0, 0), false); // nothing asked yet
   });
 });

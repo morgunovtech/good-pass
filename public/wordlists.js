@@ -141,7 +141,7 @@ export const WORDLISTS = {
       'Asal',"Sariyog'",'Qaymoq','Tvorog','Kefir','Ryajenka','Smetana','Qatiq','Ayron','Qimiz',
       'Non','Baget','Kruassan','Chiabatta','Lavash','Karavay','Kalach','Bublik','Ponchik','Krendel',
       'Bodom','Funduk',"Yong'oq",'Keshyu','Pista',"Yeryong'oq",'Kokos','Kashtan','Jiyda','Pekan',
-      'Choy','Qahva','Kakao','Kompot','Mors','Kisel','Sbiten','Kvas','Limonad','Smuzi',
+      'Choy','Qahva','Kakao','Kompot','Sharbat','Chalop','Shinni','Kvas','Limonad','Smuzi',
       'Qovoq','Lavlagi','Sabzi',"Sholg'om",'Rediska','Karam','Bodring','Pomidor','Qalampir','Baqlajon'
     ],
     animals: [

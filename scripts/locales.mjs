@@ -98,13 +98,13 @@ export const pages = {
     changeLanguage: word(en, 'chrome_change_language'),
     rules: bodyRules(en)
   },
-  // The Uzbek card is the English one: there is no Uzbek render of the share card yet.
+  // The Uzbek card is the family template's goodpass-uz: its line1 is meta_title after the dash, so imageAlt names what it shows.
   uz: {
     site: 'https://good-pass.morgunov.tech',
     locale: 'uz_UZ',
     title: word(uz, 'meta_title'),
     description: word(uz, 'page_desc'),
-    image: 'og-image-en.png',
+    image: 'og-image-uz.png',
     imageAlt: word(uz, 'meta_title'),
     changeLanguage: word(uz, 'chrome_change_language'),
     rules: [...bodyRules(uz), ['the machine-translation note, shown', showMachineNote]]
