@@ -2,6 +2,14 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.8.1 — 2026-12-15
+
+The footer has the family's «say thanks or report a bug» link, as every page of morgunov.tech now does.
+
+- **One place to thank or report a problem.** Right after the version in the footer: «Сказать спасибо или сообщить об ошибке» → https://s.morgunov.tech/thanks on the Russian page and the 404, «Say thanks or report a bug» → https://s.morgunov.tech/en/thanks on `/en/`. Switching the language in place moves the words and the address: `public/i18n.js` sets the `href` of a link marked `data-i18n-href`, and `scripts/locales.mjs` writes the same into the built `/en/` page.
+- **The family layer at about-me-page v4.23.0** through `ds-sync --write`: the chrome contract that requires the link (`chrome-check.mjs`) and the kit tools that no longer skip their work when run through a symlinked path.
+- The service worker's cache is `goodpass-v22`, so a returning visitor gets the new footer.
+
 ## 1.8.0 — 2026-12-09
 
 `/en/` is a page of its own now — a file written in English before the site is deployed, the way the pages of s.morgunov.tech are. Until this release it was the Russian page with its `<head>` rewritten by a Pages Function on every request, and the body stayed Russian until the page's script had run. The site is still hidden from search engines (`noindex` in the header and on both pages); what the page checks and what it sends do not change.

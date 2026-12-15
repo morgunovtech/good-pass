@@ -9,7 +9,8 @@
 //
 // The tool rewrites what every service of the family has — the <head> and the language switch of
 // the bar. This file gives it the rest: the body. Every word of the body the page marks itself —
-// data-i18n (the text of an element), data-i18n-label (its aria-label), data-i18n-placeholder —
+// data-i18n (the text of an element), data-i18n-label (its aria-label), data-i18n-placeholder,
+// data-i18n-href (the address of a link that differs by language) —
 // and public/i18n.js sets them from public/locales/<lang>.json after load. The rules below put
 // the same words of the same dictionary into the markup, so a reader without JavaScript gets the
 // page a reader with it does, and a word has one home.
@@ -60,7 +61,8 @@ export function bodyRules(dictionary) {
   return [
     ['the words of the body (data-i18n)', elements(dictionary)],
     ['the labels (data-i18n-label)', attributes(dictionary, 'data-i18n-label', 'aria-label')],
-    ['the placeholders (data-i18n-placeholder)', attributes(dictionary, 'data-i18n-placeholder', 'placeholder')]
+    ['the placeholders (data-i18n-placeholder)', attributes(dictionary, 'data-i18n-placeholder', 'placeholder')],
+    ['the links of the language (data-i18n-href)', attributes(dictionary, 'data-i18n-href', 'href')]
   ];
 }
 
