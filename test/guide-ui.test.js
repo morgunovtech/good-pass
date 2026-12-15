@@ -258,6 +258,8 @@ describe('the guide on the page (public/guide.js)', () => {
     document.dispatchEvent(new CustomEvent('goodpass:analysis', { detail: { entropyBits: 999 } }));
     $('gr-from').click();
     assert.equal($('gr-bits').value, '200', 'kept within the slider');
+    document.dispatchEvent(new CustomEvent('goodpass:analysis', { detail: { entropyBits: null } }));
+    assert.equal($('gr-from').hidden, true, 'no password, nothing to take');
   });
 
   it('draws everything again when the language changes', () => {

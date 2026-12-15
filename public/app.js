@@ -83,27 +83,35 @@ function showTab(tab) {
   document.dispatchEvent(new CustomEvent('goodpass:tab', { detail: { tab } }));
 }
 
+// A tab chosen on the page (its button, or a button of the guide): the address follows, so a
+// reload or a shared link opens what is on screen. Leaving the guide drops its anchor; entering it
+// puts #guide there, or keeps the #guide-<step> already there.
+function openTab(tab) {
+  showTab(tab);
+  const hash = tab === 'guide' ? '#guide' : '';
+  if (location.hash !== hash && !(tab === 'guide' && location.hash.startsWith('#guide'))) {
+    history.replaceState(null, '', location.pathname + location.search + hash);
+  }
+}
+
 document.querySelectorAll('[data-main-tab]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const tab = btn.dataset.mainTab;
-    showTab(tab);
-    // Leaving the guide drops its anchor from the address; entering it puts #guide there.
-    const hash = tab === 'guide' ? '#guide' : '';
-    if (location.hash !== hash && !(tab === 'guide' && location.hash.startsWith('#guide'))) {
-      history.replaceState(null, '', location.pathname + location.search + hash);
-    }
-  });
+  btn.addEventListener('click', () => openTab(btn.dataset.mainTab));
 });
 
+// The address chosen outside the page (a link, Back and Forward): an anchor of the guide opens
+// it; going back past it to a plain address returns to the analyzer.
 function followHash() {
   const hash = location.hash;
-  if (!hash.startsWith('#guide')) return;
+  if (!hash.startsWith('#guide')) {
+    if (!document.getElementById('panel-guide').hidden) showTab('analyzer');
+    return;
+  }
   showTab('guide');
   if (hash !== '#guide') document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
 }
 window.addEventListener('hashchange', followHash);
 
-initGuide({ showTab });
+initGuide({ showTab: openTab });
 followHash();
 
 // --- History sidebar toggle (outer button) ---
@@ -407,6 +415,8 @@ function resetResults() {
   renderList(strengthsList, null, t('list_strengths_placeholder'));
   renderList(weaknessesList, null, t('list_weaknesses_placeholder'));
   if (analysisSection) analysisSection.classList.remove('visible');
+  // No password, no entropy: the guide's Grover exercise stops offering the last one.
+  document.dispatchEvent(new CustomEvent('goodpass:analysis', { detail: { entropyBits: null } }));
   if (copyButton) copyButton.hidden = true;
   if (breachBadge) { breachBadge.hidden = true; breachBadge.textContent = ''; }
   if (nistBadge) { nistBadge.hidden = true; nistBadge.textContent = ''; }
