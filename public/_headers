@@ -26,9 +26,11 @@
 /404.html
   X-Robots-Tag: noindex
 
-# Scripts, the stylesheet, the dictionaries and the word lists revalidate on
-# every use, as the pages do, so a release reaches a returning visitor at once
-# (an unchanged file costs a 304). Pages itself sends max-age=0 for every file,
+# Scripts, the stylesheet, the dictionaries and the word lists revalidate in
+# the browser's HTTP cache on every use, as the pages do (an unchanged file
+# costs a 304). That is where the service worker's install and a page without
+# a worker get them; a page the worker controls is answered from the worker's
+# cache, which changes with its name (public/sw.js). Pages itself sends max-age=0 for every file,
 # but the morgunov.tech zone's Browser Cache TTL (24 days) raises a shorter
 # max-age on any file Cloudflare caches: until 1.12.1 these went out as
 # max-age=2073600, and a browser ran the new page with modules up to 24 days
