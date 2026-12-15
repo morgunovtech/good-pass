@@ -1,6 +1,6 @@
 import { initGenerator, loadWords, loadedWords } from './generator.js';
 import { analyzePassword } from './lib/passwordAnalyzer.js';
-import { breachRecommendation, generateRecommendations, MAX_RECOMMENDATIONS } from './lib/recommendations.js';
+import { breachRecommendation, generateRecommendations, MAX_RECOMMENDATIONS, nistReasons } from './lib/recommendations.js';
 import { initHistory, addToHistory } from './history.js';
 import { initShortcuts } from './shortcuts.js';
 import { initTrainer } from './trainer.js';
@@ -333,16 +333,7 @@ async function checkBreach(password, analysis, ticket) {
 function updateNistBadge(analysis, breachCount) {
   if (!nistBadge) return;
 
-  const reasons = [];
-  const password = input.value;
-  const len = [...password].length;
-
-  // SP 800-63B-4: 15 characters when the password is the only protection (8 only with a second
-  // sign-in step, which this page cannot see).
-  if (len < 15) reasons.push(t('nist_reason_length'));
-  if (breachCount && breachCount > 0) reasons.push(t('nist_reason_breached'));
-  if (/^(.)\1+$/u.test(password)) reasons.push(t('nist_reason_repeated'));
-  if (analysis?.weaknessCodes?.includes('common_pattern')) reasons.push(t('nist_reason_pattern'));
+  const reasons = nistReasons(input.value, { breachCount, weaknessCodes: analysis?.weaknessCodes }).map((key) => t(key));
 
   if (reasons.length === 0) {
     nistBadge.textContent = t('nist_compliant');
