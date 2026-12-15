@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 
-import { languageOfAddress, pathForLang, switchesInPlace, footerYear, forgetStoredLanguage } from '../public/i18n.js';
+import { languageOfAddress, pathForLang, switchesInPlace, footerYear, forgetStoredLanguage, applyHrefs } from '../public/i18n.js';
 import { WORDLISTS, MNEMONIC_ACTIONS } from '../public/wordlists.js';
 import ruApi from '../src/i18n/ru.js';
 import enApi from '../src/i18n/en.js';
@@ -246,5 +246,16 @@ describe('passphrase word lists (public/wordlists.js)', () => {
         }
       }
     }
+  });
+});
+
+describe('applyHrefs', () => {
+  it('points every [data-i18n-href] link at the address of its key in the current language', () => {
+    const link = { dataset: { i18nHref: 'footer_thanks_href' }, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } };
+    const root = { querySelectorAll: (sel) => (sel === '[data-i18n-href]' ? [link] : []) };
+    applyHrefs(root, (key) => locales.en[key]);
+    assert.equal(link.attrs.href, 'https://s.morgunov.tech/en/thanks');
+    applyHrefs(root, (key) => locales.ru[key]);
+    assert.equal(link.attrs.href, 'https://s.morgunov.tech/thanks');
   });
 });
