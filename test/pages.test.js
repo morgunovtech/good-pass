@@ -282,13 +282,13 @@ describe('The English page, /en/: a built file', () => {
   });
 
   it('every word the page marks is in both dictionaries; a missing one stops the build', () => {
-    const keys = [...indexHtml.matchAll(/\sdata-i18n(?:-label|-placeholder)?="([^"]+)"/g)].map((m) => m[1]);
+    const keys = [...indexHtml.matchAll(/\sdata-i18n(?:-label|-placeholder|-href)?="([^"]+)"/g)].map((m) => m[1]);
     for (const key of keys) assert.ok(typeof en[key] === 'string' && typeof ru[key] === 'string', key);
     const { page_title: gone, ...rest } = en;
     assert.ok(gone);
     assert.throws(() => rewrite(indexHtml, bodyRules(rest)), /public\/locales\/en\.json has no «page_title»/);
     assert.deepEqual(rewrite(indexHtml, bodyRules(en)).missing, []);
-    assert.deepEqual(rewrite('<p>no marks</p>', bodyRules(en)).missing.length, 3, 'a page that lost its marks is reported, not passed');
+    assert.deepEqual(rewrite('<p>no marks</p>', bodyRules(en)).missing.length, 4, 'a page that lost its marks is reported, not passed');
     assert.throws(() => rewrite('<input data-i18n-placeholder="placeholder_password">', bodyRules(en)), /has no placeholder/);
   });
 
@@ -656,7 +656,7 @@ describe('Pages static files', () => {
       const top = /^## (\d+\.\d+\.\d+) — /m.exec(await readFile(new URL('../CHANGELOG.md', import.meta.url), 'utf8'))[1];
       assert.equal(version, top, 'package.json names the top entry of CHANGELOG.md');
       const foot = /<footer class="v4-foot">([\s\S]*?)<\/footer>/.exec(html)[1].replace(/\s+/g, ' ').trim();
-      assert.equal(foot, `<span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v${version}</a></span> <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль не логируется и не хранится</span>`);
+      assert.equal(foot, `<span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v${version}</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Сказать спасибо или сообщить об ошибке</a></span> <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль не логируется и не хранится</span>`);
     });
   }
 

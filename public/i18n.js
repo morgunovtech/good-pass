@@ -124,6 +124,11 @@ function applyAll() {
   document.querySelectorAll('[data-i18n-label]').forEach((el) => {
     el.setAttribute('aria-label', t(el.dataset.i18nLabel));
   });
+  // A link whose target depends on the language: the family's «say thanks or report a bug»
+  // page is /thanks in Russian and /en/thanks in English.
+  document.querySelectorAll('[data-i18n-href]').forEach((el) => {
+    el.setAttribute('href', t(el.dataset.i18nHref));
+  });
 
   // The language button shows the current code, as on s.morgunov.tech; the menu
   // names the languages in their own words and marks the current one.
