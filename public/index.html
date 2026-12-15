@@ -198,7 +198,7 @@
         </div>
         <!-- Recommendations -->
         <div id="recommendations" class="recommendations" hidden>
-          <h2 data-i18n="recommendations_title">Попробуйте так</h2>
+          <h2 data-i18n="recommendations_title">Что поменять в этом пароле</h2>
           <div id="recommendations-list" class="recommendations-list"></div>
         </div>
       </section>
@@ -223,6 +223,7 @@
             <label><input type="checkbox" id="gen-lower" checked /> <span data-i18n="gen_lower">Строчные a&ndash;z</span></label>
             <label><input type="checkbox" id="gen-digits" checked /> <span data-i18n="gen_digits">Цифры 0&ndash;9</span></label>
             <label><input type="checkbox" id="gen-symbols" checked /> <span data-i18n="gen_symbols">Символы !@#$</span></label>
+            <label><input type="checkbox" id="gen-lookalikes" checked /> <span data-i18n="gen_lookalikes">Без похожих: l I 1 | O 0</span></label>
           </div>
         </div>
 
@@ -230,22 +231,25 @@
         <div id="gen-passphrase" class="gen-mode" hidden>
           <div class="gen-control">
             <label for="gen-words" data-i18n="gen_words">Количество слов</label>
-            <input type="range" id="gen-words" min="3" max="6" value="4" />
-            <span id="gen-words-value">4</span>
+            <input type="range" id="gen-words" min="3" max="10" value="5" />
+            <span id="gen-words-value">5</span>
           </div>
           <div class="gen-control">
             <label for="gen-separator" data-i18n="gen_separator">Разделитель</label>
             <select id="gen-separator">
               <option value="hyphen" data-i18n="sep_hyphen">Дефис (-)</option>
               <option value="dot" data-i18n="sep_dot">Точка (.)</option>
+              <option value="comma" data-i18n="sep_comma">Запятая (,)</option>
               <option value="underscore" data-i18n="sep_underscore">Подчёркивание (_)</option>
               <option value="space" data-i18n="sep_space">Пробел</option>
+              <option value="digit" data-i18n="sep_digit">Случайная цифра</option>
+              <option value="digitsymbol" data-i18n="sep_digitsymbol">Случайная цифра или символ</option>
             </select>
           </div>
           <div class="gen-control">
             <label for="gen-theme" data-i18n="gen_theme">Тема словаря</label>
             <select id="gen-theme">
-              <option value="default" data-i18n="wordlist_default">Универсальный</option>
+              <option value="default" data-i18n="wordlist_default">Большой словарь</option>
               <option value="nature" data-i18n="wordlist_nature">Природа</option>
               <option value="space" data-i18n="wordlist_space">Космос</option>
               <option value="food" data-i18n="wordlist_food">Еда</option>
@@ -255,15 +259,25 @@
           </div>
           <div class="gen-toggles">
             <label><input type="checkbox" id="gen-capitalize" checked /> <span data-i18n="gen_capitalize">Заглавные буквы</span></label>
-            <label><input type="checkbox" id="gen-numbers" checked /> <span data-i18n="gen_numbers">Числа между словами</span></label>
+            <label><input type="checkbox" id="gen-numbers" checked /> <span data-i18n="gen_numbers">Цифра после каждого слова</span></label>
           </div>
+        </div>
+
+        <!-- The result: the password with digits and symbols in their own colour, Copy, and the exact
+             entropy of the settings (public/lib/generate.js). Filled by generator.js. -->
+        <div id="gen-output" class="gen-output" hidden>
+          <p id="gen-result" class="gen-result" role="status" aria-live="polite"></p>
+          <div class="gen-output-actions">
+            <button type="button" class="v4-btn v4-btn--sm btn-action" id="gen-copy" data-i18n="btn_copy">Копировать</button>
+            <button type="button" class="v4-btn v4-btn--sm btn-action" id="btn-regenerate" data-i18n="btn_regenerate">Ещё раз</button>
+          </div>
+          <p id="gen-entropy" class="gen-entropy"></p>
         </div>
 
         <p id="mnemonic-tip" class="mnemonic-tip" hidden></p>
 
         <div class="gen-actions">
           <button class="v4-btn v4-btn-primary" id="btn-generate" data-i18n="btn_generate">Сгенерировать</button>
-          <button class="v4-btn v4-btn--sm btn-action" id="btn-regenerate" data-i18n="btn_regenerate">Ещё раз</button>
           <button class="v4-btn v4-btn--sm btn-action" id="btn-batch" data-i18n="btn_batch">Ещё 5 паролей</button>
         </div>
         <ul id="batch-results" class="batch-results" hidden></ul>
@@ -280,6 +294,9 @@
         <details class="faq-item"><summary data-i18n="faq_q6">Что такое passkeys?</summary><p data-i18n="faq_a6">Passkeys — это современная замена паролей на основе криптографии с открытым ключом (FIDO2/WebAuthn). Вход происходит через биометрию или PIN устройства. Passkeys не могут быть украдены фишингом.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q7">Что рекомендует стандарт NIST SP 800-63B?</summary><p data-i18n="faq_a7">NIST рекомендует: минимум 8 символов (лучше 15+), проверку по спискам утечек, запрет последовательностей и повторов, НЕ требовать обязательную смену паролей без причины.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q8">Что такое rainbow tables?</summary><p data-i18n="faq_a8">Rainbow tables — это предвычисленные таблицы хешей для быстрого обратного поиска пароля по хешу. Защита: использование «salt» (случайной добавки) при хешировании делает rainbow tables бесполезными.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q9">Когда фраза лучше пароля?</summary><p data-i18n="faq_a9">Когда пароль приходится помнить или набирать руками: мастер-пароль менеджера, вход в компьютер, пароль на телефоне. Пять случайных слов из большого словаря с цифрами дают около 75 бит — столько же, сколько 12 случайных символов, — но их легче запомнить и набрать без ошибок. Для всего, что хранит менеджер паролей, удобнее случайный пароль: его не нужно помнить.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q10">Как работает этот генератор?</summary><p data-i18n="faq_a10">Целиком в вашем браузере: случайность берётся из crypto.getRandomValues, на сервер ничего не уходит. Каждый символ и каждое слово выбираются равновероятно, без перекоса. Похожие символы (l, I, 1, O, 0) по умолчанию убраны, один символ дважды подряд не встаёт. Фразы — из словаря в 3 237 русских или 7 727 английских слов (слово из английского словаря EFF даёт 12,9 бита). Энтропия под результатом посчитана точно по настройкам, а не оценена по виду пароля.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q11">Взломают ли пароли квантовые компьютеры?</summary><p data-i18n="faq_a11">Для перебора паролей квантовый компьютер даёт в лучшем случае ускорение по алгоритму Гровера — как если бы у пароля стало вдвое меньше бит. Пароль на 100 бит и больше остаётся недосягаемым и тогда. Реальная угроза сегодня другая: утечки баз и один пароль на несколько сайтов.</p></details>
       </section>
 
       <!-- Education -->
@@ -308,8 +325,8 @@
     </main>
 
     <footer class="v4-foot">
-      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.8.1</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Сказать спасибо или сообщить об ошибке</a></span>
-      <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль не логируется и не хранится</span>
+      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.9.0</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Сказать спасибо или сообщить об ошибке</a></span>
+      <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль не покидает браузер</span>
     </footer>
     </div>
 

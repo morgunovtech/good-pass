@@ -1,18 +1,11 @@
-// Passphrase word lists: six themes in each interface language, 80 words a
-// theme, no word twice inside a theme. generator.js takes the list of the
-// current language; the theme names are in public/locales/.
+// Passphrase word lists by theme: five themes in each interface language, 80
+// words a theme, no word twice inside a theme. A theme is the reader's choice
+// for fun and memory, and the generator says what it costs: 80 words is 6.3
+// bits a word. The default list is the large one of public/words/<lang>.txt
+// (12.9 bits a word in English, 11.7 in Russian), loaded by generator.js.
+// The theme names are in public/locales/.
 export const WORDLISTS = {
   ru: {
-    default: [
-      'Гроза','Пламя','Ветер','Облако','Скала','Река','Волна','Искра','Замок','Мост',
-      'Тропа','Озеро','Медведь','Орёл','Тигр','Сова','Звезда','Луна','Солнце','Комета',
-      'Якорь','Маяк','Парус','Кедр','Шторм','Лавина','Бриз','Туман','Рассвет','Закат',
-      'Утёс','Вершина','Сапфир','Рубин','Янтарь','Кристалл','Гранит','Опал','Тополь','Клён',
-      'Витязь','Крепость','Дозор','Гавань','Ворон','Пантера','Дельфин','Ястреб','Буря','Пурга',
-      'Метель','Ручей','Утро','Поляна','Роща','Ущелье','Каньон','Обрыв','Плато','Перевал',
-      'Оазис','Степь','Тайга','Саванна','Прерия','Фьорд','Лагуна','Архипелаг','Айсберг','Вулкан',
-      'Молния','Радуга','Полярис','Зенит','Надир','Экватор','Меридиан','Горизонт','Рубеж','Страж'
-    ],
     nature: [
       'Дуб','Берёза','Сосна','Ель','Ива','Вяз','Ясень','Бук','Липа','Каштан',
       'Ромашка','Роза','Лилия','Фиалка','Подсолнух','Лаванда','Мак','Тюльпан','Орхидея','Ирис',
@@ -65,16 +58,6 @@ export const WORDLISTS = {
     ]
   },
   en: {
-    default: [
-      'Storm','Flame','Wind','Cloud','Rock','River','Wave','Spark','Castle','Bridge',
-      'Trail','Lake','Bear','Owl','Star','Moon','Comet','Anchor','Beacon','Sail',
-      'Cedar','Tempest','Avalanche','Breeze','Fog','Dawn','Sunset','Cliff','Summit','Sapphire',
-      'Ruby','Amber','Crystal','Granite','Opal','Poplar','Maple','Knight','Fortress','Sentry',
-      'Harbor','Raven','Lynx','Hawk','Gale','Blizzard','Snowfall','Brook','Morning','Meadow',
-      'Grove','Gorge','Canyon','Ridge','Plateau','Glacier','Oasis','Steppe','Taiga','Savanna',
-      'Prairie','Fjord','Lagoon','Island','Iceberg','Volcano','Lightning','Rainbow','Polaris','Zenith',
-      'Nadir','Equator','Meridian','Horizon','Frontier','Guardian','Compass','Lantern','Harvest','Ember'
-    ],
     nature: [
       'Oak','Birch','Pine','Spruce','Willow','Elm','Ash','Beech','Linden','Chestnut',
       'Daisy','Rose','Lily','Violet','Lavender','Poppy','Tulip','Orchid','Iris','Aster',

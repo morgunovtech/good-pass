@@ -1,64 +1,132 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { generateRecommendations } from '../src/recommendations.js';
-import { analyzePassword } from '../src/passwordAnalyzer.js';
+import { breachRecommendation, generateRecommendations, MAX_RECOMMENDATIONS } from '../public/lib/recommendations.js';
+import { analyzePassword } from '../public/lib/passwordAnalyzer.js';
 
-describe('recommendations', () => {
-  it('generates recommendations for weak passwords', () => {
-    const analysis = analyzePassword('hello');
-    const recs = generateRecommendations('hello', analysis);
-    assert.ok(recs.length > 0);
-    assert.ok(recs.length <= 3);
-  });
+const CYRILLIC = /[а-яё]/i;
 
-  it('each recommendation has required fields', () => {
-    const analysis = analyzePassword('test');
-    const recs = generateRecommendations('test', analysis);
-    for (const rec of recs) {
-      assert.ok(rec.tip);
-      assert.ok(rec.example);
-      assert.equal(typeof rec.entropyGain, 'number');
-      assert.ok(rec.entropyGain >= 0);
+// A stand-in for crypto randomness that repeats: a test sees the same
+// examples on every run, and they are still varied (never all zeros).
+function steppingRand() {
+  let i = 0;
+  return (max) => (i++ * 7 + 3) % max;
+}
+
+const advise = (password, lang = 'ru', options = {}) =>
+  generateRecommendations(password, analyzePassword(password, lang), lang, { rand: steppingRand(), ...options });
+const codes = (recs) => recs.map((r) => r.code);
+
+describe('advice on this password (public/lib/recommendations.js)', () => {
+  it('every advice has a code, a tip, an example unlike the password and a gain of zero or more', () => {
+    for (const password of ['hello', 'test', 'P@ssw0rd1990', 'qwerty123', 'abcabcabc', 'Summer2024!', 'aa']) {
+      const recs = advise(password);
+      assert.ok(recs.length > 0 && recs.length <= MAX_RECOMMENDATIONS, password);
+      for (const rec of recs) {
+        assert.ok(rec.code && rec.tip && rec.example, password);
+        assert.notEqual(rec.example, password);
+        assert.equal(typeof rec.entropyGain, 'number');
+        assert.ok(rec.entropyGain >= 0);
+      }
+      assert.equal(new Set(recs.map((r) => r.example)).size, recs.length, `${password}: no example twice`);
     }
   });
 
-  it('returns empty array for very strong passwords', () => {
-    const pw = 'X$k9Lm!2qW@7nRtP-ZvBc3Fg8Jh';
-    const analysis = analyzePassword(pw);
-    const recs = generateRecommendations(pw, analysis);
-    assert.equal(recs.length, 0);
+  it('a strong password with no weak piece gets no advice', () => {
+    assert.deepEqual(advise('X$k9Lm!2qW@7nRtP-ZvBc3Fg8Jh'), []);
   });
 
-  it('suggests a fresh approach for common patterns', () => {
-    const analysis = analyzePassword('password');
-    const recs = generateRecommendations('password', analysis);
-    // Should suggest something — either a fresh passphrase or other improvements.
-    assert.ok(recs.length > 0);
-    assert.ok(recs.some((r) => r.tip.includes('шаблон') || r.tip.includes('фразу') || r.tip.includes('длин') || r.tip.includes('заглавн')));
+  it('names the common word in it and replaces just that word in the example', () => {
+    const recs = advise('hello12345');
+    const common = recs.find((r) => r.code === 'common');
+    assert.ok(common);
+    assert.match(common.tip, /«hello»/);
+    assert.match(common.example, /^\p{Lu}\p{Ll}+-\p{Lu}\p{Ll}+12345$/u);
   });
 
-  it('suggests adding uppercase when missing', () => {
-    const analysis = analyzePassword('abcdefgh');
-    const recs = generateRecommendations('abcdefgh', analysis);
-    assert.ok(recs.some((r) => r.tip.includes('заглавную') || r.tip.includes('длин')));
+  it('sees a common word under letter swaps and says which word it is', () => {
+    const rec = advise('P@ssw0rd1990').find((r) => r.code === 'common_leet');
+    assert.ok(rec);
+    assert.match(rec.tip, /«P@ssw0rd»/);
+    assert.match(rec.tip, /«password»/);
+    assert.ok(rec.example.endsWith('1990'));
+    assert.ok(!rec.example.includes('P@ssw0rd'));
   });
 
-  it('suggests adding digits when missing', () => {
-    const analysis = analyzePassword('OnlyLetters!');
-    const recs = generateRecommendations('OnlyLetters!', analysis);
-    assert.ok(recs.some((r) => r.tip.includes('цифр')));
+  it('names a run of digits and replaces it with digits that are not a run', () => {
+    const rec = advise('hello12345').find((r) => r.code === 'sequence');
+    assert.ok(rec);
+    assert.match(rec.tip, /«12345»/);
+    const digits = /^hello(\d{5})$/.exec(rec.example)?.[1];
+    assert.ok(digits, rec.example);
+    assert.ok(!/(?:0123|1234|2345|3456|4567|5678|6789|9876|8765|7654|6543|5432|4321|3210)/.test(digits), digits);
   });
 
-  it('suggests adding symbols when missing', () => {
-    const analysis = analyzePassword('OnlyLetters123');
-    const recs = generateRecommendations('OnlyLetters123', analysis);
-    assert.ok(recs.some((r) => r.tip.includes('спецсимвол') || r.tip.includes('Спецсимвол')));
+  it('names a year or a date', () => {
+    assert.match(advise('Summer2024!').find((r) => r.code === 'date').tip, /«2024»/);
+    assert.match(advise('Ivan-01.02.1990').find((r) => r.code === 'date').tip, /«01\.02\.1990»/);
   });
 
-  it('returns max 3 recommendations', () => {
-    const analysis = analyzePassword('aa');
-    const recs = generateRecommendations('aa', analysis);
-    assert.ok(recs.length <= 3);
+  it('names a keyboard walk, a repeated chunk and a run of one character', () => {
+    assert.ok(codes(advise('qwertyzebra')).includes('keyboard'));
+    const chunk = advise('abcabcabc').find((r) => r.code === 'chunk');
+    assert.match(chunk.tip, /«abc».*3 раза/);
+    const run = advise('zzzzzz1').find((r) => r.code === 'run');
+    assert.match(run.tip, /«zzzzzz».*6 раз/);
+  });
+
+  it('a piece found twice (qwerty is a keyboard walk and a common word) is named once', () => {
+    const recs = advise('qwerty');
+    assert.equal(recs.filter((r) => r.code === 'keyboard' || r.code === 'common').length, 1);
+  });
+
+  it('the «Word2024!» shape: the advice moves the digits inside', () => {
+    const rec = advise('Gravel2024!').find((r) => r.code === 'shape');
+    assert.ok(rec);
+    assert.match(rec.example, /^\p{Ll}+2024!\p{Lu}\p{Ll}*$/u);
+  });
+
+  it('what it lacks: length, a capital inside, digits inside, a symbol inside', () => {
+    const short = advise('kotik');
+    assert.equal(short[0].code, 'lengthen');
+    assert.ok([...short[0].example].length >= 12);
+    const upper = short.find((r) => r.code === 'upper');
+    assert.match(upper.example, /^k\p{Ll}*\p{Lu}\p{Ll}*$/u, 'the capital is not the first letter');
+    const digits = advise('correcthorse').find((r) => r.code === 'digits');
+    assert.match(digits.example, /^c\p{Ll}+\d\d\p{Ll}+$/u, 'the digits go inside');
+    const symbol = advise('correcthorse').find((r) => r.code === 'symbol');
+    assert.match(symbol.example, /^c\p{Ll}+[!@#$%^&*]\p{Ll}+$/u, 'the symbol goes inside');
+  });
+
+  it('takes example words from the list it is given, none twice', () => {
+    const words = ['granite', 'meadow', 'lantern', 'orbit', 'saffron'];
+    const recs = advise('qwerty', 'en', { words });
+    const used = recs.flatMap((r) => r.example.match(/[A-Z][a-z]+/g) ?? []);
+    assert.ok(used.length > 0);
+    for (const word of used) assert.ok(words.includes(word.toLowerCase()), word);
+    for (const rec of recs) {
+      const inOne = rec.example.match(/[A-Z][a-z]+/g) ?? [];
+      assert.equal(new Set(inOne).size, inOne.length, rec.example);
+    }
+  });
+
+  it('English advice is all English', () => {
+    for (const password of ['P@ssw0rd1990', 'hello12345', 'abcabcabc', 'zzzzzz1', 'Summer2024!', 'kotik', 'qwerty']) {
+      for (const rec of advise(password, 'en')) assert.doesNotMatch(rec.tip + rec.example, CYRILLIC, password);
+    }
+  });
+});
+
+describe('advice for a leaked password', () => {
+  it('says how often it leaked and offers a passphrase of four different words', () => {
+    const analysis = analyzePassword('qwerty', 'en');
+    const rec = breachRecommendation(analysis, 1234567, 'en', { rand: steppingRand() });
+    assert.equal(rec.code, 'breached');
+    assert.match(rec.tip, /1,234,567/);
+    const parts = rec.example.split('-');
+    assert.equal(parts.length, 4);
+    for (const part of parts) assert.match(part, /^[A-Z][a-z]+\d$/);
+    assert.equal(new Set(parts.map((p) => p.slice(0, -1))).size, 4);
+    assert.ok(rec.entropyGain > 0);
   });
 });

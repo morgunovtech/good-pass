@@ -4,11 +4,12 @@ import { readFile, readdir } from 'node:fs/promises';
 
 import { languageOfAddress, pathForLang, switchesInPlace, footerYear, forgetStoredLanguage, applyHrefs } from '../public/i18n.js';
 import { WORDLISTS, MNEMONIC_ACTIONS } from '../public/wordlists.js';
-import ruApi from '../src/i18n/ru.js';
-import enApi from '../src/i18n/en.js';
-import { resolveLang, langFromAcceptLanguage } from '../src/i18n/index.js';
-import { analyzePassword, formatDuration } from '../src/passwordAnalyzer.js';
-import { generateRecommendations } from '../src/recommendations.js';
+import ruApi from '../public/lib/i18n/ru.js';
+import enApi from '../public/lib/i18n/en.js';
+import { resolveLang, langFromAcceptLanguage } from '../public/lib/i18n/index.js';
+import { analyzePassword, formatDuration } from '../public/lib/passwordAnalyzer.js';
+import { generateRecommendations } from '../public/lib/recommendations.js';
+import { capitalize, parseWordList } from '../public/lib/generate.js';
 
 const CYRILLIC = /[а-яё]/i;
 const publicFile = (name) => readFile(new URL(`../public/${name}`, import.meta.url), 'utf8');
@@ -218,10 +219,11 @@ describe('API texts (src/i18n/)', () => {
 describe('passphrase word lists (public/wordlists.js)', () => {
   const themes = Object.keys(WORDLISTS.ru);
 
-  it('both languages have the same six themes, each in the theme picker', async () => {
+  it('both languages have the same five themes, each in the theme picker after the large list', async () => {
     assert.deepEqual(Object.keys(WORDLISTS.en), themes);
-    assert.equal(themes.length, 6);
+    assert.equal(themes.length, 5);
     const html = await publicFile('index.html');
+    assert.match(html, /<select id="gen-theme">\s*<option value="default"/);
     for (const theme of themes) assert.match(html, new RegExp(`<option value="${theme}"`));
     assert.deepEqual(Object.keys(MNEMONIC_ACTIONS).sort(), ['en', 'ru']);
   });
@@ -257,5 +259,43 @@ describe('applyHrefs', () => {
     assert.equal(link.attrs.href, 'https://s.morgunov.tech/en/thanks');
     applyHrefs(root, (key) => locales.ru[key]);
     assert.equal(link.attrs.href, 'https://s.morgunov.tech/thanks');
+  });
+});
+
+// The large lists the generator uses by default and the advice takes its
+// example words from: public/words/<lang>.txt, one word a line, a # line first
+// with its source and licence.
+describe('large word lists (public/words/)', () => {
+  const lists = {};
+  const load = async (lang) => (lists[lang] ??= parseWordList(await publicFile(`words/${lang}.txt`)));
+
+  it('the English list is the EFF large list less a few words, the Russian one has over 3,200', async () => {
+    const en = await load('en');
+    const ru = await load('ru');
+    assert.ok(en.length > 7700 && en.length <= 7776, `en: ${en.length}`);
+    assert.ok(ru.length > 3200, `ru: ${ru.length}`);
+    for (const [lang, list] of Object.entries({ en, ru })) assert.equal(new Set(list).size, list.length, `${lang}: no word twice`);
+    assert.match(await publicFile('words/en.txt'), /^# .*EFF.*CC BY 3\.0/);
+  });
+
+  it('English words are lowercase Latin, Russian ones lowercase Cyrillic', async () => {
+    for (const word of await load('en')) assert.match(word, /^[a-z]{3,9}$/, word);
+    for (const word of await load('ru')) assert.match(word, /^[а-яё]{3,10}$/, word);
+  });
+
+  it('no word, capitalised and with any digit after it, trips the analyzer', async () => {
+    // A passphrase of random words should not be told it is a dictionary
+    // password because one of its words is: those words are filtered out.
+    for (const lang of ['en', 'ru']) {
+      for (const word of await load(lang)) {
+        const shown = capitalize(word, lang === 'ru' ? 'ru-RU' : 'en-US');
+        for (const suffix of ['', ...'0123456789']) {
+          const { weaknessCodes } = analyzePassword(shown + suffix);
+          for (const code of ['common_pattern', 'keyboard', 'sequence']) {
+            assert.ok(!weaknessCodes.includes(code), `${lang} ${shown}${suffix}: ${code}`);
+          }
+        }
+      }
+    }
   });
 });

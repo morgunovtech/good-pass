@@ -1,7 +1,7 @@
-import { analyzePassword } from './passwordAnalyzer.js';
-import { generateRecommendations } from './recommendations.js';
+import { analyzePassword } from '../public/lib/passwordAnalyzer.js';
+import { generateRecommendations } from '../public/lib/recommendations.js';
 import { fetchBreachRange } from './breachCheck.js';
-import { langFromAcceptLanguage, messagesFor, resolveLang } from './i18n/index.js';
+import { langFromAcceptLanguage, messagesFor, resolveLang } from '../public/lib/i18n/index.js';
 import { log } from './log.js';
 
 // The API is served twice: by Express in src/server.js (local dev, tests) and

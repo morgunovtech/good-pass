@@ -199,7 +199,7 @@
         </div>
         <!-- Recommendations -->
         <div id="recommendations" class="recommendations" hidden>
-          <h2 data-i18n="recommendations_title">Try this instead</h2>
+          <h2 data-i18n="recommendations_title">What to change in this password</h2>
           <div id="recommendations-list" class="recommendations-list"></div>
         </div>
       </section>
@@ -224,6 +224,7 @@
             <label><input type="checkbox" id="gen-lower" checked /> <span data-i18n="gen_lower">Lowercase a–z</span></label>
             <label><input type="checkbox" id="gen-digits" checked /> <span data-i18n="gen_digits">Digits 0–9</span></label>
             <label><input type="checkbox" id="gen-symbols" checked /> <span data-i18n="gen_symbols">Symbols !@#$</span></label>
+            <label><input type="checkbox" id="gen-lookalikes" checked /> <span data-i18n="gen_lookalikes">No look-alikes: l I 1 | O 0</span></label>
           </div>
         </div>
 
@@ -231,22 +232,25 @@
         <div id="gen-passphrase" class="gen-mode" hidden>
           <div class="gen-control">
             <label for="gen-words" data-i18n="gen_words">Word count</label>
-            <input type="range" id="gen-words" min="3" max="6" value="4" />
-            <span id="gen-words-value">4</span>
+            <input type="range" id="gen-words" min="3" max="10" value="5" />
+            <span id="gen-words-value">5</span>
           </div>
           <div class="gen-control">
             <label for="gen-separator" data-i18n="gen_separator">Separator</label>
             <select id="gen-separator">
               <option value="hyphen" data-i18n="sep_hyphen">Hyphen (-)</option>
               <option value="dot" data-i18n="sep_dot">Dot (.)</option>
+              <option value="comma" data-i18n="sep_comma">Comma (,)</option>
               <option value="underscore" data-i18n="sep_underscore">Underscore (_)</option>
               <option value="space" data-i18n="sep_space">Space</option>
+              <option value="digit" data-i18n="sep_digit">Random digit</option>
+              <option value="digitsymbol" data-i18n="sep_digitsymbol">Random digit or symbol</option>
             </select>
           </div>
           <div class="gen-control">
             <label for="gen-theme" data-i18n="gen_theme">Dictionary theme</label>
             <select id="gen-theme">
-              <option value="default" data-i18n="wordlist_default">General</option>
+              <option value="default" data-i18n="wordlist_default">Large list</option>
               <option value="nature" data-i18n="wordlist_nature">Nature</option>
               <option value="space" data-i18n="wordlist_space">Space</option>
               <option value="food" data-i18n="wordlist_food">Food</option>
@@ -256,15 +260,25 @@
           </div>
           <div class="gen-toggles">
             <label><input type="checkbox" id="gen-capitalize" checked /> <span data-i18n="gen_capitalize">Capitalize words</span></label>
-            <label><input type="checkbox" id="gen-numbers" checked /> <span data-i18n="gen_numbers">Numbers between words</span></label>
+            <label><input type="checkbox" id="gen-numbers" checked /> <span data-i18n="gen_numbers">A digit after each word</span></label>
           </div>
+        </div>
+
+        <!-- The result: the password with digits and symbols in their own colour, Copy, and the exact
+             entropy of the settings (public/lib/generate.js). Filled by generator.js. -->
+        <div id="gen-output" class="gen-output" hidden>
+          <p id="gen-result" class="gen-result" role="status" aria-live="polite"></p>
+          <div class="gen-output-actions">
+            <button type="button" class="v4-btn v4-btn--sm btn-action" id="gen-copy" data-i18n="btn_copy">Copy</button>
+            <button type="button" class="v4-btn v4-btn--sm btn-action" id="btn-regenerate" data-i18n="btn_regenerate">Again</button>
+          </div>
+          <p id="gen-entropy" class="gen-entropy"></p>
         </div>
 
         <p id="mnemonic-tip" class="mnemonic-tip" hidden></p>
 
         <div class="gen-actions">
           <button class="v4-btn v4-btn-primary" id="btn-generate" data-i18n="btn_generate">Generate</button>
-          <button class="v4-btn v4-btn--sm btn-action" id="btn-regenerate" data-i18n="btn_regenerate">Again</button>
           <button class="v4-btn v4-btn--sm btn-action" id="btn-batch" data-i18n="btn_batch">5 more passwords</button>
         </div>
         <ul id="batch-results" class="batch-results" hidden></ul>
@@ -281,6 +295,9 @@
         <details class="faq-item"><summary data-i18n="faq_q6">What are passkeys?</summary><p data-i18n="faq_a6">Passkeys are a modern password replacement based on public-key cryptography (FIDO2/WebAuthn). Login uses device biometrics or PIN. Passkeys cannot be phished.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q7">What does NIST SP 800-63B recommend?</summary><p data-i18n="faq_a7">NIST recommends: minimum 8 characters (15+ is better), checking against breach lists, banning sequences and repetitions, and NOT requiring mandatory password changes without cause.</p></details>
         <details class="faq-item"><summary data-i18n="faq_q8">What are rainbow tables?</summary><p data-i18n="faq_a8">Rainbow tables are precomputed hash tables for fast reverse password lookup. Defense: using a salt (random addition) during hashing makes rainbow tables useless.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q9">When is a passphrase better than a password?</summary><p data-i18n="faq_a9">When you have to remember or type it: the master password of a password manager, signing in to a computer, a password on a phone. Five random words from the large list with digits give about 80 bits — as much as 13 random characters — yet they are easier to remember and to type without mistakes. For everything a password manager keeps, a random password is handier: nobody has to remember it.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q10">How does this generator work?</summary><p data-i18n="faq_a10">Entirely in your browser: the randomness comes from crypto.getRandomValues, and nothing is sent to a server. Every character and every word is equally likely, with no bias. Look-alike characters (l, I, 1, O, 0) are left out by default, and no character stands twice in a row. Passphrases come from a list of 7,727 English words (the EFF list, 12.9 bits a word) or 3,237 Russian ones. The entropy under the result is exact, counted from the settings, not guessed from how the password looks.</p></details>
+        <details class="faq-item"><summary data-i18n="faq_q11">Will quantum computers crack passwords?</summary><p data-i18n="faq_a11">For guessing passwords a quantum computer gives at best the speed-up of Grover’s algorithm — as if the password had half its bits. A password of 100 bits or more stays out of reach even then. The real threat today is different: leaked databases and one password on several sites.</p></details>
       </section>
 
       <!-- Education -->
@@ -309,8 +326,8 @@
     </main>
 
     <footer class="v4-foot">
-      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.8.1</a>&nbsp;· <a href="https://s.morgunov.tech/en/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Say thanks or report a bug</a></span>
-      <span class="v4-foot-privacy" data-i18n="footer_privacy">The password is not logged or stored</span>
+      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.9.0</a>&nbsp;· <a href="https://s.morgunov.tech/en/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Say thanks or report a bug</a></span>
+      <span class="v4-foot-privacy" data-i18n="footer_privacy">The password never leaves your browser</span>
     </footer>
     </div>
 

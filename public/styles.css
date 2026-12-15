@@ -272,6 +272,19 @@ body {
 
 .gen-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
+/* The generated password: large mono, digits and symbols coloured so a
+   look-alike is told apart when it is typed by hand (the colours carry no
+   meaning on their own: the text is the same with them off). */
+.gen-output {
+  display: grid; gap: 12px; padding: 16px 24px;
+  background: var(--card-inner); border: 1px solid var(--border-soft);
+}
+.gen-result { margin: 0; font-family: var(--v4-mono); font-size: 24px; line-height: 1.4; word-break: break-all; }
+.gen-ch--digit { color: var(--strength-4); }
+.gen-ch--symbol { color: var(--v4-orange); }
+.gen-output-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.gen-entropy { margin: 0; color: var(--muted); font-size: 14px; }
+
 .batch-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .batch-item {
   display: flex; align-items: center; gap: 8px; padding: 12px 16px;
