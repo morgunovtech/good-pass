@@ -2,13 +2,18 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
 
 // public/sw.js run in a sandbox that stands in for a service worker on
 // good-pass.morgunov.tech: the test sees which requests the worker answers.
+const source = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
+const cacheName = source.match(/const CACHE_NAME = '([^']+)'/)[1];
+
 async function loadWorker() {
   const handlers = {};
   const fetched = [];
   const cached = [];
+  const deleted = [];
   const sandbox = {
     self: {
       location: { origin: 'https://good-pass.morgunov.tech' },
@@ -18,6 +23,8 @@ async function loadWorker() {
     },
     caches: {
       match: async () => undefined,
+      keys: async () => ['goodpass-v26', 'other-v1', cacheName],
+      delete: async (name) => { deleted.push(name); return true; },
       open: async (name) => ({ addAll: async (requests) => { cached.push({ name, requests }); } })
     },
     fetch: async (request) => {
@@ -32,8 +39,10 @@ async function loadWorker() {
     Response,
     JSON
   };
-  vm.runInNewContext(await readFile(new URL('../public/sw.js', import.meta.url), 'utf8'), sandbox);
-  return { handlers, fetched, cached };
+  const file = new URL('../public/sw.js', import.meta.url);
+  // Named by its path, so the coverage report counts the worker's lines.
+  vm.runInNewContext(await readFile(file, 'utf8'), sandbox, { filename: fileURLToPath(file) });
+  return { handlers, fetched, cached, deleted };
 }
 
 function fetchEvent(url) {
@@ -45,6 +54,15 @@ function fetchEvent(url) {
 }
 
 describe('service worker (public/sw.js)', () => {
+  it('drops every other cache when it takes over', async () => {
+    // The previous release's cache goes, so its modules can no longer answer.
+    const { handlers, deleted } = await loadWorker();
+    let activating;
+    handlers.activate({ waitUntil(promise) { activating = promise; } });
+    await activating;
+    assert.deepEqual(deleted, ['goodpass-v26', 'other-v1']);
+  });
+
   it('leaves other origins to the browser', async () => {
     // Its own fetch() to them is blocked by the worker's CSP (connect-src
     // 'self'), which used to strip the page of the design system's styles.

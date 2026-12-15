@@ -10,7 +10,7 @@ A release now reaches a returning visitor at once. Until now a browser that had 
 - **Scripts, the stylesheet, the dictionaries and the word lists** (`*.js`, `*.css`, `*.json`, `*.txt`) go out with `Cache-Control: private, no-cache` (`public/_headers`): the browser keeps them and asks before each use, an unchanged file costs a 304. The zone leaves `private` as it is, as it already left `no-store` on the probe file.
 - **The service worker's install asks the network**, `cache: 'reload'` on every file, never the HTTP cache; its cache is `goodpass-v27`. A browser with the old cache gets the new worker on its next visit (the browser checks `sw.js` past its HTTP cache), and from the visit after that every file is the current one.
 - The version is 1.12.1 in `package.json`, `package-lock.json`, `src/log.js` and the footers.
-- **Tests** (`test/sw.test.js`): the install asks for every file with `cache: 'reload'`; every `.js`, `.css`, `.json` and `.txt` under `public/` gets `private, no-cache` from `_headers`, matched the way Pages matches its rules, and the pages and the probe file keep their own.
+- **Tests** (`test/sw.test.js`, which now runs the worker under its own file name, so coverage counts it): the install asks for every file with `cache: 'reload'`, the activation drops every other cache; every `.js`, `.css`, `.json` and `.txt` under `public/` gets `private, no-cache` from `_headers`, matched the way Pages matches its rules, and the pages and the probe file keep their own.
 
 ## 1.12.0 — 2026-12-15
 
