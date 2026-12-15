@@ -133,8 +133,7 @@ export function initGenerator() {
   // Words and texts of the result follow the language, and so does a result still
   // on its way (the first passphrase waits for its list to arrive).
   document.addEventListener('langchange', () => {
-    const shown = Boolean(document.getElementById('gen-result')?.dataset.password);
-    if (redoOnLanguageChange(shown, generation, shownGeneration)) void regenerate();
+    if (redoOnLanguageChange(Boolean(document.getElementById('gen-result')?.dataset.password), generation, shownGeneration)) void regenerate();
   });
 }
 
