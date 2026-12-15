@@ -163,6 +163,7 @@ body {
 .password-form input::placeholder { color: var(--placeholder); }
 
 .toggle-visibility { position: absolute; inset: 8px 8px auto auto; }
+html[lang="uz"] .password-form input { padding-right: 124px; }
 
 /* Inline strength bar under input; app.js sets its width and colour. */
 .inline-strength-bar {
@@ -522,6 +523,14 @@ output { font-family: var(--v4-mono); font-size: 14px; min-width: 4ch; }
 @media (max-width: 720px) {
   .password-actions { flex-direction: column; align-items: flex-start; }
   .main-tabs { flex-wrap: wrap; }
+}
+
+/* A phone: the three tabs and the history button stay on one row. */
+@media (max-width: 420px) {
+  .main-tabs { flex-wrap: nowrap; gap: 4px; }
+  .v4-btn.main-tab { padding-inline: 8px; }
+  .password-form input[type="password"],
+  .password-form input[type="text"] { font-size: 16px; }
   .history-sidebar { width: 100%; }
 }
 

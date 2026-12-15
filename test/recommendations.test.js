@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { breachRecommendation, generateRecommendations, MAX_RECOMMENDATIONS } from '../public/lib/recommendations.js';
+import { breachRecommendation, generateRecommendations, MAX_RECOMMENDATIONS, NIST_MIN_LENGTH, nistReasons } from '../public/lib/recommendations.js';
 import { analyzePassword } from '../public/lib/passwordAnalyzer.js';
 import { WORDLISTS } from '../public/wordlists.js';
 
@@ -149,5 +149,20 @@ describe('advice for a leaked password', () => {
     for (const part of parts) assert.match(part, /^[A-Z][a-z]+\d$/);
     assert.equal(new Set(parts.map((p) => p.slice(0, -1))).size, 4);
     assert.ok(rec.entropyGain > 0);
+  });
+});
+
+describe('nistReasons — the NIST SP 800-63B-4 badge', () => {
+  it('asks for 15 characters, as NIST does when the password is the only protection', () => {
+    assert.equal(NIST_MIN_LENGTH, 15);
+    assert.deepEqual(nistReasons('Tr0ub4dor&3'), ['nist_reason_length'], '11 characters are not enough alone');
+    assert.deepEqual(nistReasons('correct horse b'), [], '15 characters pass');
+    assert.deepEqual(nistReasons('пароль-гроза-моря'.slice(0, 14)), ['nist_reason_length'], 'counts characters, not bytes');
+  });
+  it('names a breach, one repeated character and a common pattern', () => {
+    assert.deepEqual(nistReasons('correct horse battery', { breachCount: 3 }), ['nist_reason_breached']);
+    assert.deepEqual(nistReasons('aaaaaaaaaaaaaaaa'), ['nist_reason_repeated']);
+    assert.deepEqual(nistReasons('correct horse battery', { weaknessCodes: ['common_pattern'] }), ['nist_reason_pattern']);
+    assert.deepEqual(nistReasons('short', { breachCount: null, weaknessCodes: undefined }), ['nist_reason_length']);
   });
 });

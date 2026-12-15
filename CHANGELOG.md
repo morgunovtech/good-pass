@@ -2,6 +2,18 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.12.2 — 2026-12-15
+
+Corrections before the page is shown outside: the NIST badge agrees with what the page says about NIST, the Uzbek page has no wrong words, and a phone shows the password field and the tabs whole.
+
+- **The NIST badge asks for 15 characters**, not 8. SP 800-63B-4 asks for 15 when the password is the only protection and 8 only with a second sign-in step, which the page cannot see; the FAQ and the Protection tab said 15 while the badge turned green at 8. The check is `nistReasons` in `lib/recommendations.js` now, tested in `test/recommendations.test.js`; `app.js` only shows it. The reason under it says so in all three languages.
+- **The footer says «the full password never leaves your browser»** (and the same in Russian and Uzbek): the breach check sends the first five characters of its hash, which the page explains next to it.
+- **Step 6, the quantum exercise**, no longer calls 60 bits «strong»: acceptable today, with little margin; 100 bits or more for main passwords.
+- **Uzbek corrections** in the translation memory (`scripts/uz/locales.json`): faq_a9 says about 80 bits and 13 characters, as the Uzbek list gives; SIM swap is moving the number to a new SIM card, not restoring a SIM; «asqotadi», «Sayt serveri», «bu telefon», «Bu sizmisiz?»; the analyzer tab is named «Analizator» where the guide points to it; the six step labels have one pattern («4‑bosqich / 6 · …»); «rainbow tables» is one term; «» quotes throughout.
+- **A phone:** the hint in the password field is the example alone («Гроза-Моря#2045», «Storm-Ocean#2045», «Dovul-Suv#2045»), set in 16 px up to 420 px, so it shows whole; the field keeps its text clear of the «Show» button, whose Uzbek word is longer; the three tabs and the history button stay on one row (`styles.css`).
+- **A source link:** FIDO Alliance moved its FIDO2 page to `/passkeys/`; the hardware-keys step links there.
+- The version is 1.12.2 in `package.json`, `package-lock.json`, `src/log.js` and the footers; the service worker cache is `goodpass-v28`.
+
 ## 1.12.1 — 2026-12-15
 
 A release now reaches a returning visitor at once. Until now a browser that had opened an earlier version could run the new page with old modules for up to 24 days: after 1.12.0, `/uz/` came up in Russian on the analyzer, with modules from before the Uzbek page.

@@ -185,3 +185,17 @@ export function breachRecommendation(analysis, count, lang, { words, rand = rand
     entropyGain: Math.max(0, Math.round(gain))
   };
 }
+
+// NIST SP 800-63B-4: the keys of what keeps a password from the badge. 15 characters when the
+// password is the only protection; 8 is enough only with a second sign-in step, which this page
+// cannot see, so it asks for 15.
+export const NIST_MIN_LENGTH = 15;
+
+export function nistReasons(password, { breachCount = 0, weaknessCodes = [] } = {}) {
+  const reasons = [];
+  if ([...password].length < NIST_MIN_LENGTH) reasons.push('nist_reason_length');
+  if (breachCount > 0) reasons.push('nist_reason_breached');
+  if (/^(.)\1+$/u.test(password)) reasons.push('nist_reason_repeated');
+  if (weaknessCodes?.includes('common_pattern')) reasons.push('nist_reason_pattern');
+  return reasons;
+}
