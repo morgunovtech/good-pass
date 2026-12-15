@@ -5,13 +5,14 @@
     "ds/v1/chrome.js": "95d19695",
     "ds/v1/theme-init.js": "c4e64a6b",
     "ds/v1/lang-init.js": "8094fba9",
-    "ds/v1/USAGE.md": "4972dece",
+    "ds/v1/USAGE.md": "45b6a932",
     "kit/v1/ds-sync.mjs": "0207a5d9",
     "kit/v1/ds-lint.mjs": "ef72216e",
     "kit/v1/chrome-check.mjs": "c233aff4",
     "kit/v1/edge.js": "51a37059",
     "kit/v1/locale-pages.mjs": "289e087d",
-    "kit/v1/shots.mjs": "da0be421"
+    "kit/v1/shots.mjs": "da0be421",
+    "kit/v1/tilmoch.mjs": "3737d092"
   },
   "paths": {
     "ds/v1/USAGE.md": "scripts/ds/USAGE.md",
@@ -20,7 +21,8 @@
     "kit/v1/chrome-check.mjs": "scripts/chrome-check.mjs",
     "kit/v1/edge.js": "functions/_lib/edge.js",
     "kit/v1/locale-pages.mjs": "scripts/locale-pages.mjs",
-    "kit/v1/shots.mjs": "scripts/shots.mjs"
+    "kit/v1/shots.mjs": "scripts/shots.mjs",
+    "kit/v1/tilmoch.mjs": "scripts/tilmoch.mjs"
   },
   "links": {
     "ds/v1/fonts.css": "499be680",
@@ -31,6 +33,7 @@
   "pages": [
     "public/index.html",
     "public/en/index.html",
+    "public/uz/index.html",
     "public/404.html",
     "public/sw.js"
   ],
@@ -45,6 +48,7 @@
     "text": [
       "public/index.html",
       "public/en/index.html",
+      "public/uz/index.html",
       "public/404.html"
     ]
   },
@@ -52,12 +56,14 @@
     "pages": [
       "public/index.html",
       "public/en/index.html",
+      "public/uz/index.html",
       "public/404.html"
     ],
     "changelog": "CHANGELOG.md",
     "languages": [
       "ru",
-      "en"
+      "en",
+      "uz"
     ]
   },
   "shots": {
@@ -87,6 +93,15 @@
         ]
       },
       {
+        "name": "uz-home",
+        "path": "/uz/",
+        "lang": "uz-UZ",
+        "widths": [
+          1280,
+          375
+        ]
+      },
+      {
         "name": "404",
         "path": "/no-such-page",
         "widths": [
@@ -95,5 +110,12 @@
         ]
       }
     ]
-  }
+  },
+  "translate": [
+    {
+      "from": "public/locales/ru.json",
+      "to": "public/locales/uz.json",
+      "memory": "scripts/uz/locales.json"
+    }
+  ]
 }

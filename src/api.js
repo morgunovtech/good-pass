@@ -7,7 +7,7 @@ import { log } from './log.js';
 // The API is served twice: by Express in src/server.js (local dev, tests) and
 // by Cloudflare Pages Functions in functions/api/v1/ (production). Both call
 // these handlers: each takes the parsed JSON body and returns { status, body }.
-// The texts follow the body's "lang" ("ru" by default, or "en").
+// The texts follow the body's "lang" ("ru" by default, "en" or "uz").
 
 // Same as express.json({ limit: '5kb' }) in src/server.js.
 const BODY_LIMIT_BYTES = 5 * 1024;

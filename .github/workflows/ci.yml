@@ -34,6 +34,9 @@ jobs:
       # public/en/index.html is what the tool builds today from public/index.html and the English
       # words: a change of the page or of a word without --write fails here.
       - run: node scripts/locale-pages.mjs --check
+      # public/locales/uz.json is what scripts/tilmoch.mjs builds from ru.json and the memory
+      # scripts/uz/locales.json; offline, no key — a Russian string without Uzbek fails here.
+      - run: node scripts/tilmoch.mjs --check
       # Same tests as `npm test`, plus an lcov report for SonarCloud.
       - run: npm run test:coverage
       - name: SonarCloud scan

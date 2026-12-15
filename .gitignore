@@ -5,3 +5,4 @@ npm-debug.log*
 .wrangler/
 coverage/
 .shots/
+.dev.vars

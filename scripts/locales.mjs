@@ -1,8 +1,8 @@
-// The English page of this service, /en/: its address, its link-preview card and its words — what
-// scripts/locale-pages.mjs (the family's tool, a copy of
-// https://s.morgunov.tech/kit/v1/locale-pages.mjs) builds public/en/index.html from.
-// public/index.html is the Russian page, written by hand; the English one is a whole page in its
-// language, built from it before deploy and committed:
+// The English and Uzbek pages of this service, /en/ and /uz/: their addresses, link-preview cards
+// and words — what scripts/locale-pages.mjs (the family's tool, a copy of
+// https://s.morgunov.tech/kit/v1/locale-pages.mjs) builds public/en/index.html and
+// public/uz/index.html from. public/index.html is the Russian page, written by hand; each of the
+// others is a whole page in its language, built from it before deploy and committed:
 //
 //   node scripts/locale-pages.mjs --write     after a change of public/index.html or of a word
 //   node scripts/locale-pages.mjs --check     CI and test/pages.test.js: the page is what this gives
@@ -14,9 +14,18 @@
 // and public/i18n.js sets them from public/locales/<lang>.json after load. The rules below put
 // the same words of the same dictionary into the markup, so a reader without JavaScript gets the
 // page a reader with it does, and a word has one home.
+//
+// public/locales/uz.json is not written by hand: scripts/tilmoch.mjs (the family's, a copy of
+// https://s.morgunov.tech/kit/v1/tilmoch.mjs) builds it from ru.json and the translation memory
+// scripts/uz/locales.json, so a change of ru.json is followed by `node scripts/tilmoch.mjs
+// --translate`, then `--write` here.
 import { readFileSync } from 'node:fs';
 
-const strings = JSON.parse(readFileSync(new URL('../public/locales/en.json', import.meta.url), 'utf8'));
+const dictionary = (lang) => {
+  const file = `public/locales/${lang}.json`;
+  return Object.assign(JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')), { [FILE]: file });
+};
+const FILE = Symbol('file');
 
 const text = (value) => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const attr = (value) => text(value).replace(/"/g, '&quot;');
@@ -26,7 +35,7 @@ const INSIDE = `(?:[^>"']|"[^"]*"|'[^']*')`;
 
 // A word of the dictionary; a key the page marks and the dictionary lacks stops the build.
 function word(dictionary, key) {
-  if (typeof dictionary[key] !== 'string') throw new Error(`public/locales/en.json has no «${key}», which public/index.html marks`);
+  if (typeof dictionary[key] !== 'string') throw new Error(`${dictionary[FILE] ?? 'the dictionary'} has no «${key}», which public/index.html marks`);
   return dictionary[key];
 }
 
@@ -66,16 +75,38 @@ export function bodyRules(dictionary) {
   ];
 }
 
+// The note under the description that a machine translated the page (#machine-note): hidden on
+// / and /en/, shown on /uz/ — the page says so before a reader trusts a word of it, as
+// s.morgunov.tech/uz/privacy does. public/i18n.js does the same after load.
+const showMachineNote = (html) => {
+  const out = html.replace(/(<p\b[^>]*\sid="machine-note"[^>]*?)\shidden(?=[\s>])/, '$1');
+  return out === html ? null : out;
+};
+
+const en = dictionary('en');
+const uz = dictionary('uz');
+
 // One entry per language besides Russian; the key is the language and the folder of its page.
 export const pages = {
   en: {
     site: 'https://good-pass.morgunov.tech',
     locale: 'en_US',
-    title: word(strings, 'meta_title'),
+    title: word(en, 'meta_title'),
     description: 'Explains password strength: entropy, crack time, a k-anonymous breach check, a generator and a memory trainer.',
     image: 'og-image-en.png',
     imageAlt: 'Good Pass — password strength check',
-    changeLanguage: word(strings, 'chrome_change_language'),
-    rules: bodyRules(strings)
+    changeLanguage: word(en, 'chrome_change_language'),
+    rules: bodyRules(en)
+  },
+  // The Uzbek card is the English one: there is no Uzbek render of the share card yet.
+  uz: {
+    site: 'https://good-pass.morgunov.tech',
+    locale: 'uz_UZ',
+    title: word(uz, 'meta_title'),
+    description: word(uz, 'page_desc'),
+    image: 'og-image-en.png',
+    imageAlt: word(uz, 'meta_title'),
+    changeLanguage: word(uz, 'chrome_change_language'),
+    rules: [...bodyRules(uz), ['the machine-translation note, shown', showMachineNote]]
   }
 };

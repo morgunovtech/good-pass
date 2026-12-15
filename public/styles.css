@@ -117,6 +117,8 @@ body {
 /* The lead under the page title: 18px (16px on a phone). */
 .hero header p,
 .notfound p { margin: 0; color: var(--muted); font-size: 18px; }
+/* On /uz/: the line that says the words are a machine translation — secondary, 14px. */
+.hero header p.machine-note { margin-top: 12px; font-size: 14px; line-height: 1.5; }
 
 /* The page's sections are panels on the paper ground. */
 .hero,

@@ -1,7 +1,8 @@
-const CACHE_NAME = 'goodpass-v23';
+const CACHE_NAME = 'goodpass-v24';
 const STATIC_ASSETS = [
   '/',
   '/en/',
+  '/uz/',
   '/styles.css',
   '/app.js',
   '/sw-register.js',
@@ -25,6 +26,7 @@ const STATIC_ASSETS = [
   '/words/en.txt',
   '/locales/ru.json',
   '/locales/en.json',
+  '/locales/uz.json',
   '/manifest.json'
 ];
 

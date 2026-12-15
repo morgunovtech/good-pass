@@ -1,9 +1,10 @@
 import ru from './ru.js';
 import en from './en.js';
+import uz from './uz.js';
 
 // The language of the API's texts. Requests without "lang" get Russian, as
 // they did before English existed, so older clients keep working.
-const DICTIONARIES = { ru, en };
+const DICTIONARIES = { ru, en, uz };
 export const DEFAULT_LANG = 'ru';
 export const LANGS = Object.keys(DICTIONARIES);
 
