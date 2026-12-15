@@ -8,7 +8,7 @@ import {
   formatDuration,
   pluralize,
   GUESS_RATE_PER_SECOND
-} from '../src/passwordAnalyzer.js';
+} from '../public/lib/passwordAnalyzer.js';
 
 // --------------- analyzePassword ---------------
 

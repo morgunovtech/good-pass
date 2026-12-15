@@ -1,17 +1,73 @@
 import { WORDLISTS, MNEMONIC_ACTIONS } from './wordlists.js';
-import { getLang, t } from './i18n.js';
+import { getLang, getLocale, t } from './i18n.js';
+import {
+  DEFAULTS, LIMITS, charKind, generatePassphrase, generateRandom, parseWordList,
+  passphraseEntropy, pick, randomEntropy
+} from './lib/generate.js';
+import { BEYOND_SECONDS, estimateBruteForceSeconds, formatDuration } from './lib/passwordAnalyzer.js';
 
-const LOWER = 'abcdefghijklmnopqrstuvwxyz';
-const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const DIGITS = '0123456789';
-const SYMBOLS = '!@#$%^&*()-_=+[]{}|;:,.<>?';
-const SEPARATORS = { hyphen: '-', dot: '.', underscore: '_', space: ' ' };
+// The generator tab: the controls, the result and its exact entropy. The
+// logic is public/lib/generate.js; a generated password also goes into the
+// analyzer's field, so the analysis below the tabs reads it like a typed one.
 
 let currentMode = 'random';
-let currentSettings = {
-  random: { length: 20, upper: true, lower: true, digits: true, symbols: true },
-  passphrase: { words: 4, separator: 'hyphen', capitalize: true, numbers: true, theme: 'default' }
+const settings = {
+  random: { ...DEFAULTS.random },
+  passphrase: { ...DEFAULTS.passphrase }
 };
+
+// The large word lists of public/words/, one per language, fetched once.
+const largeLists = new Map();
+
+const pendingLists = new Map();
+
+/**
+ * The large passphrase list of a language: public/words/<lang>.txt, or the
+ * Russian one for a language without its own. Null while it cannot be had
+ * (offline before the first visit): the generator then uses the themes.
+ */
+export function loadWords(lang = getLang()) {
+  if (largeLists.has(lang)) return Promise.resolve(largeLists.get(lang));
+  // One fetch per language however many callers ask at once.
+  if (!pendingLists.has(lang)) {
+    pendingLists.set(lang, fetchWords(lang).finally(() => pendingLists.delete(lang)));
+  }
+  return pendingLists.get(lang);
+}
+
+async function fetchWords(lang) {
+  for (const code of [lang, 'ru']) {
+    try {
+      const res = await fetch(`/words/${code}.txt`);
+      if (!res.ok) continue;
+      const list = parseWordList(await res.text());
+      if (list.length) {
+        largeLists.set(code, list);
+        largeLists.set(lang, list); // A language without its own list uses Russian.
+        return list;
+      }
+    } catch {
+      // Try the next language, then fall back to the themes.
+    }
+  }
+  return null;
+}
+
+/** The large list if it is already loaded (for the advice examples), else null. */
+export function loadedWords(lang = getLang()) {
+  return largeLists.get(lang) ?? null;
+}
+
+function themeLists(lang) {
+  return WORDLISTS[lang] ?? WORDLISTS.ru;
+}
+
+async function currentList() {
+  const theme = settings.passphrase.theme;
+  if (theme !== 'default') return themeLists(getLang())[theme] ?? (await loadWords());
+  // Without the large list, every theme together (400 different words).
+  return (await loadWords()) ?? [...new Set(Object.values(themeLists(getLang())).flat())];
+}
 
 export function initGenerator() {
   const panel = document.getElementById('panel-generator');
@@ -21,188 +77,198 @@ export function initGenerator() {
   document.querySelectorAll('[data-gen-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       currentMode = btn.dataset.genTab;
-      document.querySelectorAll('[data-gen-tab]').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
+      document.querySelectorAll('[data-gen-tab]').forEach((b) => b.classList.toggle('active', b === btn));
       document.getElementById('gen-random').hidden = currentMode !== 'random';
       document.getElementById('gen-passphrase').hidden = currentMode !== 'passphrase';
+      void regenerate();
     });
   });
 
-  // Random mode controls.
-  const lengthSlider = document.getElementById('gen-length');
-  const lengthValue = document.getElementById('gen-length-value');
-  if (lengthSlider) {
-    lengthSlider.addEventListener('input', () => {
-      currentSettings.random.length = Number(lengthSlider.value);
-      lengthValue.textContent = lengthSlider.value;
-    });
-  }
+  bindRange('gen-length', 'gen-length-value', LIMITS.length, (v) => { settings.random.length = v; });
+  bindRange('gen-words', 'gen-words-value', LIMITS.words, (v) => { settings.passphrase.words = v; });
 
-  for (const id of ['gen-upper', 'gen-lower', 'gen-digits', 'gen-symbols']) {
+  const toggles = {
+    'gen-upper': ['random', 'upper'],
+    'gen-lower': ['random', 'lower'],
+    'gen-digits': ['random', 'digits'],
+    'gen-symbols': ['random', 'symbols'],
+    'gen-lookalikes': ['random', 'noLookalikes'],
+    'gen-capitalize': ['passphrase', 'capitalize'],
+    'gen-numbers': ['passphrase', 'numbers']
+  };
+  for (const [id, [mode, key]] of Object.entries(toggles)) {
     const el = document.getElementById(id);
-    if (el) {
-      const key = id.replace('gen-', '');
-      el.addEventListener('change', () => { currentSettings.random[key] = el.checked; });
-    }
-  }
-
-  // Passphrase mode controls.
-  const wordSlider = document.getElementById('gen-words');
-  const wordValue = document.getElementById('gen-words-value');
-  if (wordSlider) {
-    wordSlider.addEventListener('input', () => {
-      currentSettings.passphrase.words = Number(wordSlider.value);
-      wordValue.textContent = wordSlider.value;
+    if (!el) continue;
+    el.checked = settings[mode][key];
+    el.addEventListener('change', () => {
+      settings[mode][key] = el.checked;
+      void regenerate();
     });
   }
 
-  const sepSelect = document.getElementById('gen-separator');
-  if (sepSelect) sepSelect.addEventListener('change', () => { currentSettings.passphrase.separator = sepSelect.value; });
+  for (const [id, key] of [['gen-separator', 'separator'], ['gen-theme', 'theme']]) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    el.value = settings.passphrase[key];
+    el.addEventListener('change', () => {
+      settings.passphrase[key] = el.value;
+      void regenerate();
+    });
+  }
 
-  const capToggle = document.getElementById('gen-capitalize');
-  if (capToggle) capToggle.addEventListener('change', () => { currentSettings.passphrase.capitalize = capToggle.checked; });
+  document.getElementById('btn-generate')?.addEventListener('click', () => void regenerate());
+  document.getElementById('btn-regenerate')?.addEventListener('click', () => void regenerate());
+  document.getElementById('btn-batch')?.addEventListener('click', () => void generateBatch());
 
-  const numToggle = document.getElementById('gen-numbers');
-  if (numToggle) numToggle.addEventListener('change', () => { currentSettings.passphrase.numbers = numToggle.checked; });
-
-  const themeSelect = document.getElementById('gen-theme');
-  if (themeSelect) themeSelect.addEventListener('change', () => { currentSettings.passphrase.theme = themeSelect.value; });
-
-  // Generate buttons.
-  document.getElementById('btn-generate')?.addEventListener('click', () => {
-    const pw = generate();
-    setPasswordAndAnalyze(pw);
+  const copy = document.getElementById('gen-copy');
+  copy?.addEventListener('click', () => {
+    const text = document.getElementById('gen-result')?.dataset.password;
+    if (text) void copyWithFeedback(copy, text);
   });
 
-  document.getElementById('btn-regenerate')?.addEventListener('click', () => {
-    const pw = generate();
-    setPasswordAndAnalyze(pw);
+  // Words and texts of the result follow the language.
+  document.addEventListener('langchange', () => {
+    if (document.getElementById('gen-result')?.dataset.password) void regenerate();
   });
-
-  document.getElementById('btn-batch')?.addEventListener('click', generateBatch);
 }
 
-function secureRandom(max) {
-  const arr = new Uint32Array(1);
-  crypto.getRandomValues(arr);
-  return arr[0] % max;
+function bindRange(sliderId, valueId, limits, set) {
+  const slider = document.getElementById(sliderId);
+  const value = document.getElementById(valueId);
+  if (!slider) return;
+  slider.min = String(limits.min);
+  slider.max = String(limits.max);
+  slider.addEventListener('input', () => {
+    set(Number(slider.value));
+    if (value) value.textContent = slider.value;
+    void regenerate();
+  });
 }
 
-function securePick(items) {
-  return items[secureRandom(items.length)];
-}
-
-export function generate() {
-  return currentMode === 'random' ? generateRandom() : generatePassphrase();
-}
-
-function generateRandom() {
-  const s = currentSettings.random;
-  let pool = '';
-  if (s.lower) pool += LOWER;
-  if (s.upper) pool += UPPER;
-  if (s.digits) pool += DIGITS;
-  if (s.symbols) pool += SYMBOLS;
-  if (!pool) pool = LOWER + DIGITS;
-
-  const chars = [];
-  // Ensure at least one from each selected category.
-  if (s.lower) chars.push(securePick([...LOWER]));
-  if (s.upper) chars.push(securePick([...UPPER]));
-  if (s.digits) chars.push(securePick([...DIGITS]));
-  if (s.symbols) chars.push(securePick([...SYMBOLS]));
-
-  const remaining = Math.max(0, s.length - chars.length);
-  const poolArr = [...pool];
-  for (let i = 0; i < remaining; i++) {
-    chars.push(securePick(poolArr));
+/** One password with the current settings, and the exact entropy of the settings. */
+export async function generate() {
+  if (currentMode === 'random') {
+    return { password: generateRandom(settings.random), bits: randomEntropy(settings.random), words: null };
   }
-
-  // Shuffle using Fisher-Yates.
-  for (let i = chars.length - 1; i > 0; i--) {
-    const j = secureRandom(i + 1);
-    [chars[i], chars[j]] = [chars[j], chars[i]];
-  }
-
-  return chars.join('');
+  const list = await currentList();
+  const { text, words } = generatePassphrase(settings.passphrase, list, undefined, getLocale());
+  return { password: text, bits: passphraseEntropy(settings.passphrase, list.length), words, listSize: list.length };
 }
 
-function generatePassphrase() {
-  const s = currentSettings.passphrase;
-  const lists = WORDLISTS[getLang()] || WORDLISTS.ru;
-  const wordlist = lists[s.theme] || lists.default;
-  const sep = SEPARATORS[s.separator] || '-';
+let generation = 0;
+// A batch started before the settings changed (or before another batch) is dropped.
+let batchTicket = 0;
 
-  const words = [];
-  for (let i = 0; i < s.words; i++) {
-    let word = securePick(wordlist);
-    if (s.capitalize) {
-      word = word[0].toUpperCase() + word.slice(1);
-    } else {
-      word = word.toLowerCase();
+async function regenerate() {
+  const ticket = ++generation;
+  batchTicket++;
+  const result = await generate();
+  if (ticket !== generation) return; // A newer one is on its way.
+  showResult(result);
+  if (result.words) showMnemonic(result.words);
+  else hideMnemonic();
+  setPasswordAndAnalyze(result.password);
+}
+
+function showResult({ password, bits, listSize }) {
+  const out = document.getElementById('gen-result');
+  if (out) {
+    out.dataset.password = password;
+    out.replaceChildren(...colouredChars(password));
+  }
+  document.getElementById('gen-output')?.removeAttribute('hidden');
+
+  const info = document.getElementById('gen-entropy');
+  if (info) {
+    const locale = getLocale();
+    const seconds = estimateBruteForceSeconds(bits);
+    const shownBits = Math.floor(bits).toLocaleString(locale);
+    // formatDuration words a time to stand alone («Instantly»); here it ends a sentence.
+    const time = formatDuration(seconds, getLang());
+    let text = Number.isFinite(seconds) && seconds <= BEYOND_SECONDS
+      ? t('gen_entropy', { bits: shownBits, time: time.charAt(0).toLocaleLowerCase(locale) + time.slice(1) })
+      : t('gen_entropy_beyond', { bits: shownBits });
+    if (listSize) {
+      text += ' ' + t('gen_list_info', {
+        count: listSize.toLocaleString(locale),
+        bits: Math.log2(listSize).toLocaleString(locale, { maximumFractionDigits: 1 })
+      });
     }
-    if (s.numbers) {
-      word += secureRandom(10);
-    }
-    words.push(word);
+    info.textContent = text;
   }
-
-  const passphrase = words.join(sep);
-
-  // Show mnemonic.
-  showMnemonic(words, sep);
-
-  return passphrase;
 }
 
-function showMnemonic(words, sep) {
+// Digits and symbols in their own colour, so a 0 is never read as an O.
+function colouredChars(password) {
+  const spans = [];
+  let run = null;
+  for (const c of password) {
+    const kind = charKind(c);
+    if (!run || run.dataset.kind !== kind) {
+      run = document.createElement('span');
+      run.className = `gen-ch gen-ch--${kind}`;
+      run.dataset.kind = kind;
+      spans.push(run);
+    }
+    run.textContent += c;
+  }
+  return spans;
+}
+
+function showMnemonic(words) {
   const container = document.getElementById('mnemonic-tip');
   if (!container) return;
-
-  const actions = MNEMONIC_ACTIONS[getLang()] || MNEMONIC_ACTIONS.ru;
-  const parts = words.map((w, i) => {
-    const clean = w.replace(/\d+$/, '');
-    if (i === 0) return clean;
-    return `${securePick(actions)} ${clean}`;
-  });
-
+  const actions = MNEMONIC_ACTIONS[getLang()] ?? MNEMONIC_ACTIONS.ru;
+  const parts = words.map((w, i) => (i === 0 ? w : `${pick(actions)} ${w}`));
   container.textContent = `${t('mnemonic_prefix')} ${parts.join(', ')}.`;
   container.hidden = false;
 }
 
-function generateBatch() {
+function hideMnemonic() {
+  const container = document.getElementById('mnemonic-tip');
+  if (container) container.hidden = true;
+}
+
+async function copyWithFeedback(button, text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = t('btn_copied');
+    setTimeout(() => { button.textContent = t('btn_copy'); }, 1200);
+  } catch {
+    // The browser refused the clipboard; the password stays on screen to select.
+  }
+}
+
+async function generateBatch() {
   const container = document.getElementById('batch-results');
   if (!container) return;
+  const ticket = ++batchTicket;
 
-  container.replaceChildren();
+  const items = [];
   for (let i = 0; i < 5; i++) {
-    const pw = generate();
+    const { password } = await generate();
     const li = document.createElement('li');
     li.className = 'batch-item';
 
     const span = document.createElement('span');
     span.className = 'batch-password';
-    span.textContent = pw;
+    span.append(...colouredChars(password));
 
     const btn = document.createElement('button');
     btn.className = 'v4-btn v4-btn--sm btn-action batch-copy';
     btn.textContent = t('btn_copy');
-    btn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(pw);
-        btn.textContent = t('btn_copied');
-        setTimeout(() => { btn.textContent = t('btn_copy'); }, 1200);
-      } catch { /* noop */ }
-    });
+    btn.addEventListener('click', () => void copyWithFeedback(btn, password));
 
     const useBtn = document.createElement('button');
     useBtn.className = 'v4-btn v4-btn--sm btn-action batch-use';
     useBtn.textContent = t('btn_analyze');
-    useBtn.addEventListener('click', () => setPasswordAndAnalyze(pw));
+    useBtn.addEventListener('click', () => setPasswordAndAnalyze(password));
 
     li.append(span, btn, useBtn);
-    container.appendChild(li);
+    items.push(li);
   }
+  if (ticket !== batchTicket) return;
+  container.replaceChildren(...items);
   container.hidden = false;
 }
 

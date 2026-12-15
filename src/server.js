@@ -5,7 +5,7 @@ import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 
 import { handleAnalyze, handleBreachCheck } from './api.js';
-import { langFromAcceptLanguage, messagesFor, resolveLang } from './i18n/index.js';
+import { langFromAcceptLanguage, messagesFor, resolveLang } from '../public/lib/i18n/index.js';
 import { log } from './log.js';
 
 const __filename = fileURLToPath(import.meta.url);

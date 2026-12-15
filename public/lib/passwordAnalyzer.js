@@ -186,9 +186,12 @@ const TIME_UNITS = [
   { seconds: 1, unit: 'second' }
 ];
 
+/** Past this many seconds a brute-force time is worded as «practically impossible». */
+export const BEYOND_SECONDS = 1e18;
+
 export function formatDuration(seconds, lang) {
   const m = messagesFor(lang);
-  if (!Number.isFinite(seconds) || seconds > 1e18) {
+  if (!Number.isFinite(seconds) || seconds > BEYOND_SECONDS) {
     return m.time.beyond;
   }
 
@@ -273,6 +276,112 @@ function identifyWeaknesses(password, entropyBits) {
   }
 
   return [...new Set(weaknesses)];
+}
+
+// Where a weakness sits in the password, so advice can name it. Each finder
+// returns the fragment as it is typed (a leet «p@ssw0rd» stays as typed) and
+// its place, or null. The l33t map is one character for one, so a match in the
+// decoded string has the same place in the typed one.
+
+function longestMatch(haystacks, patterns) {
+  let best = null;
+  for (const pattern of patterns) {
+    for (const [source, text] of haystacks) {
+      const index = text.indexOf(pattern);
+      if (index >= 0 && (!best || pattern.length > best.length)) {
+        best = { index, length: [...pattern].length, word: pattern, leet: source === 'leet' };
+      }
+    }
+  }
+  return best;
+}
+
+function slice(chars, index, length) {
+  return chars.slice(index, index + length).join('');
+}
+
+/** The fragments behind the weaknesses: { common, keyboard, sequence, date, run, chunk }. */
+export function findFragments(password) {
+  const typed = String(password ?? '');
+  const chars = [...typed];
+  // Positions count characters, not UTF-16 units: an emoji is one.
+  // Lowercased one character for one («İ» would become two and shift every place after it).
+  const lower = chars.map((ch) => {
+    const low = ch.toLowerCase();
+    return [...low].length === 1 ? low : ch;
+  });
+  const leet = lower.map((ch) => LEET_MAP[ch] || ch);
+  const at = (match) => (match ? { ...match, index: [...lower.join('').slice(0, match.index)].length } : null);
+
+  const fragments = {};
+
+  // Every common word, longest first, none overlapping another.
+  fragments.common = [];
+  const taken = [];
+  const byLength = [...new Set(COMMON_PATTERNS)].sort((x, y) => [...y].length - [...x].length);
+  for (const pattern of byLength) {
+    for (const text of [lower.join(''), leet.join('')]) {
+      let from = text.indexOf(pattern);
+      while (from >= 0) {
+        const index = [...text.slice(0, from)].length;
+        const length = [...pattern].length;
+        if (!taken.some(([i, n]) => index < i + n && i < index + length)) {
+          taken.push([index, length]);
+          const fragment = slice(chars, index, length);
+          fragments.common.push({ fragment, index, word: pattern, leet: fragment.toLowerCase() !== pattern });
+        }
+        from = text.indexOf(pattern, from + 1);
+      }
+    }
+  }
+
+  const keyboard = at(longestMatch([['plain', lower.join('')]], KEYBOARD_PATTERNS));
+  if (keyboard) fragments.keyboard = { fragment: slice(chars, keyboard.index, keyboard.length), index: keyboard.index };
+
+  // The longest run of digits going up by one (or down), four or more.
+  let best = null;
+  for (let i = 0; i < chars.length; i++) {
+    for (const step of [1, -1]) {
+      let j = i;
+      while (j + 1 < chars.length && /\d/.test(chars[j]) && /\d/.test(chars[j + 1]) && Number(chars[j + 1]) - Number(chars[j]) === step) j++;
+      const length = j - i + 1;
+      if (length >= 4 && (!best || length > best.length)) best = { index: i, length };
+    }
+  }
+  // The analyzer's own list too: «7890» goes from 9 to 0, which the run above does not count.
+  const joined = lower.join('');
+  for (const seq of COMMON_SEQUENCES) {
+    for (let from = joined.indexOf(seq); from >= 0; from = joined.indexOf(seq, from + 1)) {
+      const index = [...joined.slice(0, from)].length;
+      if (best && index <= best.index + best.length && best.index <= index + seq.length) {
+        const end = Math.max(best.index + best.length, index + seq.length);
+        best = { index: Math.min(best.index, index), length: end - Math.min(best.index, index) };
+      } else if (!best || seq.length > best.length) {
+        best = { index, length: seq.length };
+      }
+    }
+  }
+  if (best) fragments.sequence = { fragment: slice(chars, best.index, best.length), index: best.index };
+
+  const date = /\d{2}[./-]\d{2}[./-]\d{4}/.exec(typed) ?? /(?:19|20)\d{2}/.exec(typed);
+  if (date) fragments.date = { fragment: date[0], index: [...typed.slice(0, date.index)].length };
+
+  const run = /(.)\1{2,}/u.exec(typed);
+  if (run && [...run[0]].length < chars.length) {
+    fragments.run = { fragment: run[0], index: [...typed.slice(0, run.index)].length, count: [...run[0]].length };
+  }
+
+  // The whole password is one piece repeated: «abcabcabc».
+  for (let size = 1; size <= chars.length / 2; size++) {
+    if (chars.length % size) continue;
+    const piece = slice(chars, 0, size);
+    if (piece.repeat(chars.length / size) === typed) {
+      fragments.chunk = { fragment: piece, index: 0, count: chars.length / size };
+      break;
+    }
+  }
+
+  return fragments;
 }
 
 function identifyStrengths(password, entropyBits) {

@@ -1,4 +1,6 @@
-import { initGenerator } from './generator.js';
+import { initGenerator, loadWords, loadedWords } from './generator.js';
+import { analyzePassword } from './lib/passwordAnalyzer.js';
+import { breachRecommendation, generateRecommendations, MAX_RECOMMENDATIONS } from './lib/recommendations.js';
 import { initHistory, addToHistory } from './history.js';
 import { initShortcuts } from './shortcuts.js';
 import { initTrainer } from './trainer.js';
@@ -23,12 +25,13 @@ const nistBadge = document.getElementById('nist-badge');
 const recsContainer = document.getElementById('recommendations');
 const recsList = document.getElementById('recommendations-list');
 
-let controller;
 let debounceTimer;
+// Bumped on every new analysis: a breach answer for an older password is dropped.
+let analysisTicket = 0;
 let lastAnalysis = null;
 let lastBreachCount = null;
 
-// The meter level of each score code the API returns (the code is the same in
+// The meter level of each score code the analysis returns (the code is the same in
 // every language, the label is not).
 const SCORE_LEVEL = { very_weak: 1, weak: 1, medium: 2, strong: 3, excellent: 4 };
 
@@ -40,21 +43,28 @@ initHistory();
 initShortcuts();
 initTrainer();
 initExport();
+// The large word list for the advice examples; until it arrives the examples
+// use the dictionary's few words.
+void loadWords();
 
 // The visitor switched the language: redraw what the page wrote itself and
-// ask the API again, so the analysis comes back in the new language.
+// analyse again, so the analysis comes out in the new language.
 document.addEventListener('langchange', () => {
   updateToggle(input.type !== 'password');
+  void loadWords(); // The advice examples take words of the new language.
   const password = input.value;
   if (!password) {
     resetResults();
     return;
   }
-  if (controller) controller.abort();
   clearTimeout(debounceTimer);
-  strengthLabel.textContent = t('status_analyzing');
-  void analyzePassword(password, { record: false });
+  runAnalysis(password, { record: false });
 });
+
+// The form is never sent: pressing Enter in the field would otherwise load the
+// page again with the form's fields in the address. (The field has no name
+// either, so even a page without this script puts nothing in the address.)
+input.form?.addEventListener('submit', (event) => event.preventDefault());
 
 // --- Main tabs ---
 document.querySelectorAll('[data-main-tab]').forEach((btn) => {
@@ -112,7 +122,7 @@ input.addEventListener('input', (event) => {
 
   if (copyButton) copyButton.hidden = !password;
 
-  if (controller) controller.abort();
+  analysisTicket++;
 
   if (!password) {
     clearTimeout(debounceTimer);
@@ -125,38 +135,47 @@ input.addEventListener('input', (event) => {
   updateInlineBar(password);
 
   clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => analyzePassword(password), 250);
+  debounceTimer = setTimeout(() => runAnalysis(password), 250);
 });
 
-// record: false re-asks for the same password (after a language switch)
+// The password is analysed here, in the browser: it is never sent anywhere.
+// record: false analyses the same password again (after a language switch)
 // without adding it to the history again.
-async function analyzePassword(password, { record = true } = {}) {
-  controller = new AbortController();
+function runAnalysis(password, { record = true } = {}) {
+  const ticket = ++analysisTicket;
+  lastBreachCount = null;
   try {
-    const response = await fetch('/api/v1/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password, lang: getLang() }),
-      signal: controller.signal
-    });
-
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      throw new Error(data.error || 'Server error');
-    }
-
-    const result = await response.json();
+    const lang = getLang();
+    const result = analyzePassword(password, lang);
     lastAnalysis = result;
     renderResult(password, result);
+    renderRecommendations(adviceFor(password, result));
     if (record) addToHistory({ password, score: result.score, entropyBits: result.entropyBits });
 
     // Breach check (async, non-blocking; it reports its own failures).
-    void checkBreach(password, result);
-  } catch (error) {
-    if (error.name === 'AbortError') return;
+    void checkBreach(password, result, ticket);
+
+    // Until the large word list is here the examples use the themed words;
+    // once it arrives they are redone, the breach check is not.
+    if (!loadedWords(lang)) {
+      void loadWords(lang).then((list) => {
+        if (list && ticket === analysisTicket) renderRecommendations(adviceFor(password, result));
+      });
+    }
+  } catch {
     strengthLabel.textContent = t('status_error');
     hideSkeleton();
   }
+}
+
+// The advice for this analysis, with «change it everywhere» first when the
+// breach check found the password.
+function adviceFor(password, analysis) {
+  const lang = getLang();
+  const words = loadedWords(lang);
+  const advice = generateRecommendations(password, analysis, lang, { words });
+  if (lastBreachCount > 0) advice.unshift(breachRecommendation(analysis, lastBreachCount, lang, { words }));
+  return advice.slice(0, MAX_RECOMMENDATIONS);
 }
 
 function renderResult(password, result) {
@@ -171,9 +190,6 @@ function renderResult(password, result) {
 
   renderList(strengthsList, result.strengths, t('list_strengths_empty'));
   renderList(weaknessesList, result.weaknesses, t('list_weaknesses_empty'));
-
-  // Recommendations.
-  renderRecommendations(result.recommendations);
 }
 
 function renderRecommendations(recs) {
@@ -196,9 +212,12 @@ function renderRecommendations(recs) {
     example.className = 'rec-example';
     example.textContent = rec.example;
 
+    // The gain is how much the formula sees; moving digits inside, say, it
+    // does not see, and a "+0" there would only confuse.
     const gain = document.createElement('span');
     gain.className = 'rec-gain';
-    gain.textContent = t('rec_entropy_gain', { bits: rec.entropyGain });
+    gain.textContent = rec.entropyGain > 0 ? t('rec_entropy_gain', { bits: rec.entropyGain }) : '';
+    gain.hidden = !(rec.entropyGain > 0);
 
     const useBtn = document.createElement('button');
     useBtn.className = 'v4-btn v4-btn--sm btn-action';
@@ -217,7 +236,7 @@ function renderRecommendations(recs) {
 }
 
 // --- Breach check via HIBP k-anonymity ---
-async function checkBreach(password, analysis) {
+async function checkBreach(password, analysis, ticket) {
   if (!breachBadge) return;
   breachBadge.textContent = t('breach_checking');
   breachBadge.className = 'badge badge-checking';
@@ -240,6 +259,7 @@ async function checkBreach(password, analysis) {
     });
 
     const result = await res.json();
+    if (ticket !== analysisTicket) return; // The visitor typed on meanwhile.
 
     if (result.error && (!result.suffixes || result.suffixes.length === 0)) {
       breachBadge.textContent = t('breach_unavailable');
@@ -255,6 +275,8 @@ async function checkBreach(password, analysis) {
     if (match) {
       breachBadge.textContent = t('breach_found', { count: match.count.toLocaleString(getLocale()) });
       breachBadge.className = 'badge badge-breach-found';
+      // A leaked password needs replacing whatever its shape: that advice comes first.
+      renderRecommendations(adviceFor(password, analysis));
     } else {
       breachBadge.textContent = t('breach_safe');
       breachBadge.className = 'badge badge-breach-safe';
@@ -263,6 +285,7 @@ async function checkBreach(password, analysis) {
 
     updateNistBadge(analysis, lastBreachCount);
   } catch {
+    if (ticket !== analysisTicket) return;
     breachBadge.textContent = t('breach_unavailable');
     breachBadge.className = 'badge badge-unavailable';
     lastBreachCount = null;
