@@ -6,6 +6,7 @@ import { initShortcuts } from './shortcuts.js';
 import { initTrainer } from './trainer.js';
 import { initExport } from './export.js';
 import { initI18n, getLang, getLocale, t } from './i18n.js';
+import { initGuide } from './guide.js';
 
 // DOM refs.
 const input = document.getElementById('password-input');
@@ -67,15 +68,43 @@ document.addEventListener('langchange', () => {
 input.form?.addEventListener('submit', (event) => event.preventDefault());
 
 // --- Main tabs ---
+// The analyzer, the generator and the guide. The analysis under the first two belongs to them; the
+// guide has the page to itself. #guide and #guide-<step> in the address open the guide, so a link
+// to a step can be shared (the anchors of the guide's map, the FAQ and the analysis use it too).
+function showTab(tab) {
+  document.querySelectorAll('[data-main-tab]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.mainTab === tab);
+    b.setAttribute('aria-pressed', String(b.dataset.mainTab === tab));
+  });
+  document.getElementById('panel-analyzer').hidden = tab !== 'analyzer';
+  document.getElementById('panel-generator').hidden = tab !== 'generator';
+  document.getElementById('panel-guide').hidden = tab !== 'guide';
+  if (analysisSection) analysisSection.hidden = tab === 'guide';
+  document.dispatchEvent(new CustomEvent('goodpass:tab', { detail: { tab } }));
+}
+
 document.querySelectorAll('[data-main-tab]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const tab = btn.dataset.mainTab;
-    document.querySelectorAll('[data-main-tab]').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('panel-analyzer').hidden = tab !== 'analyzer';
-    document.getElementById('panel-generator').hidden = tab !== 'generator';
+    showTab(tab);
+    // Leaving the guide drops its anchor from the address; entering it puts #guide there.
+    const hash = tab === 'guide' ? '#guide' : '';
+    if (location.hash !== hash && !(tab === 'guide' && location.hash.startsWith('#guide'))) {
+      history.replaceState(null, '', location.pathname + location.search + hash);
+    }
   });
 });
+
+function followHash() {
+  const hash = location.hash;
+  if (!hash.startsWith('#guide')) return;
+  showTab('guide');
+  if (hash !== '#guide') document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+}
+window.addEventListener('hashchange', followHash);
+
+initGuide({ showTab });
+followHash();
 
 // --- History sidebar toggle (outer button) ---
 document.getElementById('btn-toggle-history-outer')?.addEventListener('click', () => {
@@ -148,6 +177,8 @@ function runAnalysis(password, { record = true } = {}) {
     const lang = getLang();
     const result = analyzePassword(password, lang);
     lastAnalysis = result;
+    // The guide's Grover exercise offers the entropy of the password: the number goes, never the password.
+    document.dispatchEvent(new CustomEvent('goodpass:analysis', { detail: { entropyBits: result.entropyBits } }));
     renderResult(password, result);
     renderRecommendations(adviceFor(password, result));
     if (record) addToHistory({ password, score: result.score, entropyBits: result.entropyBits });
