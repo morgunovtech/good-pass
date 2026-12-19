@@ -191,11 +191,28 @@ export function breachRecommendation(analysis, count, lang, { words, rand = rand
 // cannot see, so it asks for 15.
 export const NIST_MIN_LENGTH = 15;
 
-export function nistReasons(password, { breachCount = 0, weaknessCodes = [] } = {}) {
+/**
+ * What keeps the password from the badge. `breachCount` is the answer of the breach check: a
+ * number once it has answered, null while it has not run (or could not) — and null names no
+ * reason here, which is not «not breached»: nistVerdict() says what follows from it.
+ */
+export function nistReasons(password, { breachCount = null, weaknessCodes = [] } = {}) {
   const reasons = [];
   if ([...password].length < NIST_MIN_LENGTH) reasons.push('nist_reason_length');
   if (breachCount > 0) reasons.push('nist_reason_breached');
   if (/^(.)\1+$/u.test(password)) reasons.push('nist_reason_repeated');
   if (weaknessCodes?.includes('common_pattern')) reasons.push('nist_reason_pattern');
   return reasons;
+}
+
+/**
+ * The badge: 'fail' with its reasons as soon as one is known (the length needs no breach check),
+ * 'pass' only when nothing is wrong and the breach check has answered «not found» (a count of 0),
+ * and 'unknown' — no badge — while the comparison with the leaked passwords, which the standard
+ * asks for, has not been made.
+ */
+export function nistVerdict(password, { breachCount = null, weaknessCodes = [] } = {}) {
+  const reasons = nistReasons(password, { breachCount, weaknessCodes });
+  if (reasons.length) return { verdict: 'fail', reasons };
+  return { verdict: breachCount === 0 ? 'pass' : 'unknown', reasons };
 }

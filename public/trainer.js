@@ -1,6 +1,19 @@
 import { t } from './i18n.js';
 
 let targetPassword = '';
+// The five seconds the password is shown for; cleared when the trainer closes, so a second
+// start is not cut short by the timer of the first.
+let hideTimer;
+// What had the focus when the trainer opened: it gets the focus back.
+let opener = null;
+
+// The trainer is a dialog over the page: while it is open the rest of the page takes no focus
+// and is not read (inert); closed, the dialog itself is out of both (visibility in styles.css).
+function setPageInert(modal, on) {
+  for (const el of document.body?.children ?? []) {
+    if (el !== modal && el.tagName !== 'SCRIPT') el.inert = on;
+  }
+}
 
 export function initTrainer() {
   document.getElementById('btn-train')?.addEventListener('click', startTraining);
@@ -28,10 +41,14 @@ function startTraining() {
   trainerInput.disabled = true;
   result.textContent = '';
   chars.replaceChildren();
+  if (!modal.classList.contains('open')) opener = document.activeElement;
   modal.classList.add('open');
+  setPageInert(modal, true);
+  document.getElementById('trainer-close')?.focus();
 
   // Show password for 5 seconds, then hide.
-  setTimeout(() => {
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => {
     display.hidden = true;
     trainerInput.disabled = false;
     trainerInput.focus();
@@ -87,6 +104,21 @@ function revealAnswer() {
   }
 }
 
-function closeTrainer() {
-  document.getElementById('trainer-modal')?.classList.remove('open');
+/** Closes the trainer (its button, Esc) and leaves nothing of the password behind. */
+export function closeTrainer() {
+  const modal = document.getElementById('trainer-modal');
+  if (!modal?.classList.contains('open')) return;
+  clearTimeout(hideTimer);
+  modal.classList.remove('open');
+  targetPassword = '';
+  const display = document.getElementById('trainer-display');
+  if (display) display.textContent = '';
+  const trainerInput = document.getElementById('trainer-input');
+  if (trainerInput) trainerInput.value = '';
+  document.getElementById('trainer-chars')?.replaceChildren();
+  const result = document.getElementById('trainer-result');
+  if (result) result.textContent = '';
+  setPageInert(modal, false);
+  opener?.focus?.();
+  opener = null;
 }

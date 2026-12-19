@@ -138,7 +138,7 @@
         <button class="v4-btn v4-btn--sm main-tab active" data-main-tab="analyzer" aria-pressed="true" data-i18n="tab_analyzer">Анализатор</button>
         <button class="v4-btn v4-btn--sm main-tab" data-main-tab="generator" aria-pressed="false" data-i18n="tab_generator">Генератор</button>
         <button class="v4-btn v4-btn--sm main-tab" data-main-tab="guide" aria-pressed="false" data-i18n="tab_guide">Защита</button>
-        <button class="v4-btn v4-btn--sm btn-icon btn-history-toggle" id="btn-toggle-history-outer" aria-label="Открыть историю" data-i18n-label="aria_open_history">&#x23F3;</button>
+        <button class="v4-btn v4-btn--sm btn-icon btn-history-toggle" id="btn-toggle-history-outer" aria-label="Открыть историю" data-i18n-label="aria_open_history" aria-expanded="false" aria-controls="history-sidebar">&#x23F3;</button>
       </nav>
 
       <!-- ANALYZER PANEL -->
@@ -167,7 +167,10 @@
           </div>
           <!-- Badges row -->
           <div class="badges-row">
-            <span id="breach-badge" class="badge" hidden></span>
+            <!-- The breach check runs on this button only (app.js): nothing about the password
+                 is sent while it is typed. Shown once the field has a password. -->
+            <span id="breach-ask" class="breach-ask" hidden><span id="breach-ask-label" class="breach-ask-label"></span><button type="button" class="v4-btn v4-btn--sm btn-action" id="breach-check" data-i18n="breach_check">Проверить</button></span>
+            <span id="breach-badge" class="badge" role="status" tabindex="-1" hidden></span>
             <span id="nist-badge" class="badge" hidden></span>
           </div>
         </form>
@@ -692,16 +695,16 @@
     </main>
 
     <footer class="v4-foot">
-      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.12.2</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Сказать спасибо или сообщить об ошибке</a></span>
+      <span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v1.13.0</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Сказать спасибо или сообщить об ошибке</a></span>
       <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль целиком не покидает браузер</span>
     </footer>
     </div>
 
     <!-- Trainer modal -->
     <div id="trainer-modal" class="modal-overlay">
-      <div class="modal-content">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="trainer-title">
         <div class="modal-header">
-          <h2 data-i18n="trainer_title">Тренажёр запоминания</h2>
+          <h2 id="trainer-title" data-i18n="trainer_title">Тренажёр запоминания</h2>
           <button class="v4-btn v4-btn--sm btn-icon" id="trainer-close" aria-label="Закрыть" data-i18n-label="aria_close">&times;</button>
         </div>
         <p class="trainer-display" id="trainer-display"></p>

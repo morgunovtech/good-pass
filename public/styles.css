@@ -81,6 +81,7 @@ body {
 .gen-control label,
 .stat h2,
 .badge,
+.breach-ask-label,
 .rec-gain {
   font-size: var(--v4-label-size);
   line-height: 1.4;
@@ -179,7 +180,10 @@ html[lang="uz"] .password-form input { padding-right: 124px; }
 .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* === Badges === */
-.badges-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.badges-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+/* The breach check is asked for: a caption that says what, and its button. */
+.breach-ask { display: inline-flex; align-items: center; gap: 8px; }
+.breach-ask-label { color: var(--muted); }
 .badge {
   display: inline-flex; align-items: center; padding: 4px 8px;
   border: 1px solid currentColor; background: transparent; cursor: default;
@@ -307,10 +311,14 @@ html[lang="uz"] .password-form input { padding-right: 124px; }
   position: fixed; top: 0; right: 0; width: 320px; height: 100vh;
   background: var(--card); border-left: 1px solid var(--border);
   z-index: 50; padding: 24px;
-  transform: translateX(100%); transition: transform 300ms ease;
+  /* Closed, the panel is off the screen and hidden: its buttons take no focus and a screen
+     reader does not read it. The visibility changes when the slide is over (and at once on the
+     way in), so the panel still slides both ways. */
+  transform: translateX(100%); visibility: hidden;
+  transition: transform 300ms ease, visibility 0s linear 300ms;
   display: flex; flex-direction: column; gap: 16px; overflow-y: auto;
 }
-.history-sidebar.open { transform: translateX(0); }
+.history-sidebar.open { transform: translateX(0); visibility: visible; transition: transform 300ms ease, visibility 0s; }
 .history-header { display: flex; justify-content: space-between; align-items: center; }
 .history-actions { display: flex; gap: 4px; }
 .history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -365,9 +373,11 @@ html[lang="uz"] .password-form input { padding-right: 124px; }
 .modal-overlay {
   position: fixed; inset: 0; z-index: 100; background: rgba(20, 17, 13, 0.6);
   display: flex; align-items: center; justify-content: center;
-  opacity: 0; pointer-events: none; transition: opacity 250ms ease;
+  /* Closed: hidden once the fade is over, so its field and buttons leave the tab order. */
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 250ms ease, visibility 0s linear 250ms;
 }
-.modal-overlay.open { opacity: 1; pointer-events: auto; }
+.modal-overlay.open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 250ms ease, visibility 0s; }
 .modal-content {
   background: var(--card); border: 1px solid var(--border);
   padding: 32px; max-width: 500px; width: 90%; display: grid; gap: 16px;

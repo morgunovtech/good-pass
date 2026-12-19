@@ -5,12 +5,14 @@ let history = [];
 
 export function initHistory() {
   document.getElementById('btn-clear-history')?.addEventListener('click', clearHistory);
-  document.getElementById('btn-toggle-history')?.addEventListener('click', toggleSidebar);
+  document.getElementById('btn-toggle-history')?.addEventListener('click', closeHistory);
   document.addEventListener('langchange', render);
   render();
 }
 
 export function addToHistory(entry) {
+  // The password of the newest line again (Enter, then leaving the field): one line, not two.
+  if (history[0]?.password === entry.password) return;
   // The score is kept as its code and the time as a Date, so the list
   // redraws in the other language when the visitor switches.
   history.unshift({
@@ -29,9 +31,30 @@ function clearHistory() {
   render();
 }
 
-function toggleSidebar() {
+// The panel slides in from the right. Closed, it is out of the tab order and of what a screen
+// reader reads (visibility in styles.css), so the focus moves with it: into the panel when it
+// opens, back to the button that opened it when it closes with the focus inside.
+function setOpen(open) {
   const sidebar = document.getElementById('history-sidebar');
-  if (sidebar) sidebar.classList.toggle('open');
+  if (!sidebar) return;
+  const opener = document.getElementById('btn-toggle-history-outer');
+  const wasOpen = sidebar.classList.contains('open');
+  if (open === wasOpen) return;
+  const focusInside = sidebar.contains(document.activeElement);
+  sidebar.classList.toggle('open', open);
+  opener?.setAttribute('aria-expanded', String(open));
+  if (open) document.getElementById('btn-toggle-history')?.focus();
+  else if (focusInside) opener?.focus();
+}
+
+/** The history button of the tab row: opens the panel, or closes it. */
+export function toggleHistory() {
+  setOpen(!document.getElementById('history-sidebar')?.classList.contains('open'));
+}
+
+/** The panel's own close button, and Esc. */
+export function closeHistory() {
+  setOpen(false);
 }
 
 function render() {

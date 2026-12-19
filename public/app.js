@@ -1,11 +1,11 @@
 import { initGenerator, loadWords, loadedWords } from './generator.js';
-import { analyzePassword } from './lib/passwordAnalyzer.js';
-import { breachRecommendation, generateRecommendations, MAX_RECOMMENDATIONS, nistReasons } from './lib/recommendations.js';
-import { initHistory, addToHistory } from './history.js';
+import { analyzePassword, inlineLevel } from './lib/passwordAnalyzer.js';
+import { breachRecommendation, generateRecommendations, MAX_RECOMMENDATIONS, nistVerdict } from './lib/recommendations.js';
+import { initHistory, addToHistory, toggleHistory } from './history.js';
 import { initShortcuts } from './shortcuts.js';
 import { initTrainer } from './trainer.js';
 import { initExport } from './export.js';
-import { initI18n, getLang, getLocale, t } from './i18n.js';
+import { initI18n, getLang, getLocale, known, t } from './i18n.js';
 import { initGuide } from './guide.js';
 import { hashOfTab, tabOfHash } from './lib/tabs.js';
 
@@ -22,16 +22,24 @@ const weaknessesList = document.getElementById('weaknesses');
 const analysisSection = document.querySelector('.analysis');
 const copyButton = document.getElementById('copy-password');
 const inlineBar = document.getElementById('inline-bar');
+const breachAsk = document.getElementById('breach-ask');
+const breachAskLabel = document.getElementById('breach-ask-label');
+const breachButton = document.getElementById('breach-check');
 const breachBadge = document.getElementById('breach-badge');
 const nistBadge = document.getElementById('nist-badge');
 const recsContainer = document.getElementById('recommendations');
 const recsList = document.getElementById('recommendations-list');
 
+// The analysis waits for a pause in the typing; the timer is set while one is waiting.
 let debounceTimer;
-// Bumped on every new analysis: a breach answer for an older password is dropped.
-let analysisTicket = 0;
-let lastAnalysis = null;
-let lastBreachCount = null;
+// Bumped on every change of the field: an answer about what stood there before is dropped.
+let fieldTicket = 0;
+// The password the page shows the analysis of, with that analysis: { password, result }.
+let analysed = null;
+// The breach check of the password in the field. Nothing is asked until the visitor presses the
+// button: 'ask' (the button), then 'checking', then 'found' (with the count), 'safe' or
+// 'unavailable' (the button again). Any change of the field brings 'ask' back.
+let breach = { state: 'ask', count: null };
 
 // The meter level of each score code the analysis returns (the code is the same in
 // every language, the label is not).
@@ -59,14 +67,25 @@ document.addEventListener('langchange', () => {
     resetResults();
     return;
   }
-  clearTimeout(debounceTimer);
-  runAnalysis(password, { record: false });
+  // The same password in another language: the breach answer it has, if any, stays and is only
+  // worded again — a language switch asks the server nothing.
+  analyseField();
 });
 
 // The form is never sent: pressing Enter in the field would otherwise load the
 // page again with the form's fields in the address. (The field has no name
 // either, so even a page without this script puts nothing in the address.)
-input.form?.addEventListener('submit', (event) => event.preventDefault());
+// Enter says the password is typed: the history takes it.
+input.form?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  remember();
+});
+
+// So does leaving the field — but not for «Show», which hands the focus straight back.
+input.addEventListener('blur', (event) => {
+  if (event.relatedTarget && event.relatedTarget === toggleButton) return;
+  remember();
+});
 
 // --- Main tabs ---
 // The analyzer, the generator and the guide. The analysis under the first two belongs to them; the
@@ -112,9 +131,7 @@ initGuide({ showTab: openTab });
 followHash();
 
 // --- History sidebar toggle (outer button) ---
-document.getElementById('btn-toggle-history-outer')?.addEventListener('click', () => {
-  document.getElementById('history-sidebar')?.classList.toggle('open');
-});
+document.getElementById('btn-toggle-history-outer')?.addEventListener('click', toggleHistory);
 
 // --- Toggle password visibility ---
 toggleButton?.addEventListener('click', () => {
@@ -151,57 +168,84 @@ document.getElementById('generate-password')?.addEventListener('click', () => {
 
 // --- Input handler ---
 input.addEventListener('input', (event) => {
-  const password = event.target.value;
+  const password = input.value;
+  // Typed by the visitor, or put into the field by the page itself (the generator, an advice,
+  // the history): the page's own events are not trusted ones.
+  const placed = !event.isTrusted;
   strengthLabel.textContent = password ? t('status_analyzing') : t('status_empty');
 
   if (copyButton) copyButton.hidden = !password;
 
-  analysisTicket++;
+  fieldTicket++;
+  clearTimeout(debounceTimer);
+  debounceTimer = undefined;
 
   if (!password) {
-    clearTimeout(debounceTimer);
     resetResults();
     return;
   }
+
+  // Another password: what was said about the previous one — its analysis, its breach answer,
+  // its NIST tag — is not about this one. The breach slot is the button again.
+  analysed = null;
+  breach = { state: 'ask', count: null };
+  drawBreach();
+  drawNist();
 
   if (analysisSection) analysisSection.classList.add('visible');
   showSkeleton();
   updateInlineBar(password);
 
-  clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(() => runAnalysis(password), 250);
+  debounceTimer = setTimeout(() => {
+    analyseField();
+    // A password the page put there is whole, not the beginning of one: the history takes it.
+    if (placed) remember();
+  }, 250);
 });
 
-// The password is analysed here, in the browser: it is never sent anywhere.
-// record: false analyses the same password again (after a language switch)
-// without adding it to the history again.
-function runAnalysis(password, { record = true } = {}) {
-  const ticket = ++analysisTicket;
-  lastBreachCount = null;
+// The password is analysed here, in the browser, and the analysis sends nothing: not while the
+// visitor types, not for a password the generator put into the field, not after a language
+// switch. The one request about a password is the breach check, and only its button makes it.
+function analyseField() {
+  clearTimeout(debounceTimer);
+  debounceTimer = undefined;
+  const password = input.value;
+  if (!password) return null;
+  const ticket = fieldTicket;
   try {
     const lang = getLang();
     const result = analyzePassword(password, lang);
-    lastAnalysis = result;
+    analysed = { password, result };
     // The guide's Grover exercise offers the entropy of the password: the number goes, never the password.
     document.dispatchEvent(new CustomEvent('goodpass:analysis', { detail: { entropyBits: result.entropyBits } }));
     renderResult(password, result);
     renderRecommendations(adviceFor(password, result));
-    if (record) addToHistory({ password, score: result.score, entropyBits: result.entropyBits });
-
-    // Breach check (async, non-blocking; it reports its own failures).
-    void checkBreach(password, result, ticket);
+    drawBreach();
+    drawNist();
 
     // Until the large word list is here the examples use the themed words;
-    // once it arrives they are redone, the breach check is not.
+    // once it arrives they are redone.
     if (!loadedWords(lang)) {
       void loadWords(lang).then((list) => {
-        if (list && ticket === analysisTicket) renderRecommendations(adviceFor(password, result));
+        if (list && ticket === fieldTicket) renderRecommendations(adviceFor(password, result));
       });
     }
+    return analysed;
   } catch {
     strengthLabel.textContent = t('status_error');
     hideSkeleton();
+    return null;
   }
+}
+
+// The history takes a typed password when the visitor is done with it: Enter, leaving the field,
+// or the breach button — never on a pause in the typing, which filled the ten lines with the
+// growing beginnings of one password. A password the page itself put into the field (the
+// generator, an advice, the history) is whole and gets there at once.
+function remember() {
+  const done = debounceTimer === undefined ? analysed : analyseField();
+  if (!done) return;
+  addToHistory({ password: done.password, score: done.result.score, entropyBits: done.result.entropyBits });
 }
 
 // The advice for this analysis, with «change it everywhere» first when the
@@ -210,7 +254,7 @@ function adviceFor(password, analysis) {
   const lang = getLang();
   const words = loadedWords(lang);
   const advice = generateRecommendations(password, analysis, lang, { words });
-  if (lastBreachCount > 0) advice.unshift(breachRecommendation(analysis, lastBreachCount, lang, { words }));
+  if (breach.count > 0) advice.unshift(breachRecommendation(analysis, breach.count, lang, { words }));
   return advice.slice(0, MAX_RECOMMENDATIONS);
 }
 
@@ -272,15 +316,25 @@ function renderRecommendations(recs) {
 }
 
 // --- Breach check via HIBP k-anonymity ---
-async function checkBreach(password, analysis, ticket) {
-  if (!breachBadge) return;
-  breachBadge.textContent = t('breach_checking');
-  breachBadge.className = 'badge badge-checking';
-  breachBadge.hidden = false;
+// On the button only, once for the password as it stands: the first five characters of its SHA-1
+// go to /api/v1/breach-check, the answer is compared here. The page used to ask on every pause in
+// the typing; the prefixes of «p», «pa», «pas»… taken together give the password away, which one
+// prefix never does.
+breachButton?.addEventListener('click', () => void checkBreach());
 
+async function checkBreach() {
+  if (breach.state === 'checking') return;
+  remember(); // Analyses first what was typed a moment ago.
+  const current = analysed;
+  if (!current) return;
+  const ticket = fieldTicket;
+  breach = { state: 'checking', count: null };
+  drawBreach();
+
+  let answer;
   try {
     const encoder = new TextEncoder();
-    const data = encoder.encode(password);
+    const data = encoder.encode(current.password);
     const hashBuffer = await crypto.subtle.digest('SHA-1', data);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     const hashHex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
@@ -295,54 +349,92 @@ async function checkBreach(password, analysis, ticket) {
     });
 
     const result = await res.json();
-    if (ticket !== analysisTicket) return; // The visitor typed on meanwhile.
-
     if (result.error && (!result.suffixes || result.suffixes.length === 0)) {
-      breachBadge.textContent = t('breach_unavailable');
-      breachBadge.className = 'badge badge-unavailable';
-      lastBreachCount = null;
-      updateNistBadge(analysis, null);
-      return;
-    }
-
-    const match = result.suffixes.find((s) => s.suffix === suffix);
-    lastBreachCount = match ? match.count : 0;
-
-    if (match) {
-      breachBadge.textContent = t('breach_found', { count: match.count.toLocaleString(getLocale()) });
-      breachBadge.className = 'badge badge-breach-found';
-      // A leaked password needs replacing whatever its shape: that advice comes first.
-      renderRecommendations(adviceFor(password, analysis));
+      answer = { state: 'unavailable', count: null };
     } else {
-      breachBadge.textContent = t('breach_safe');
-      breachBadge.className = 'badge badge-breach-safe';
+      const match = result.suffixes.find((s) => s.suffix === suffix);
+      answer = match ? { state: 'found', count: match.count } : { state: 'safe', count: 0 };
     }
-    breachBadge.title = t('breach_trust');
-
-    updateNistBadge(analysis, lastBreachCount);
   } catch {
-    if (ticket !== analysisTicket) return;
-    breachBadge.textContent = t('breach_unavailable');
-    breachBadge.className = 'badge badge-unavailable';
-    lastBreachCount = null;
-    updateNistBadge(analysis, null);
+    answer = { state: 'unavailable', count: null };
   }
+
+  if (ticket !== fieldTicket) return; // The visitor typed on meanwhile.
+  const hadFocus = document.activeElement === breachButton;
+  breach = answer;
+  drawBreach();
+  drawNist();
+  // The button is gone with its answer: the focus goes to the answer, not nowhere.
+  if (hadFocus && breachAsk?.hidden) breachBadge?.focus();
+  // A leaked password needs replacing whatever its shape: that advice comes first.
+  if (breach.state === 'found') renderRecommendations(adviceFor(current.password, current.result));
+}
+
+// The breach slot in the words of the current language: the button while nothing was asked (and
+// again when the check could not be made), the answer once there is one.
+function drawBreach() {
+  if (!breachBadge) return;
+  const typed = Boolean(input.value);
+  const asking = breach.state === 'ask' || breach.state === 'checking' || breach.state === 'unavailable';
+  if (breachAsk) breachAsk.hidden = !(typed && asking);
+  // «Утечки: Проверить» — the button's name says what is checked, and the caption before it
+  // shows that to the eye. Both are words of the dictionary: without one (it did not load) the
+  // button keeps the word the page was served with.
+  const named = known('export_breach');
+  if (breachButton) {
+    const check = t('breach_check');
+    breachButton.textContent = check;
+    if (named) breachButton.setAttribute('aria-label', t('export_breach', { value: check }));
+    else breachButton.removeAttribute('aria-label');
+    breachButton.setAttribute('aria-disabled', String(breach.state === 'checking'));
+    if (known('breach_trust')) breachButton.title = t('breach_trust');
+  }
+  if (breachAskLabel) breachAskLabel.textContent = named ? t('export_breach', { value: '' }).trim() : '';
+
+  const answers = {
+    checking: ['badge-checking', () => t('breach_checking')],
+    unavailable: ['badge-unavailable', () => t('breach_unavailable')],
+    found: ['badge-breach-found', () => t('breach_found', { count: breach.count.toLocaleString(getLocale()) })],
+    safe: ['badge-breach-safe', () => t('breach_safe')]
+  };
+  const answer = typed ? answers[breach.state] : undefined;
+  if (!answer) {
+    breachBadge.hidden = true;
+    breachBadge.textContent = '';
+    breachBadge.removeAttribute('title');
+    return;
+  }
+  breachBadge.textContent = answer[1]();
+  breachBadge.className = `badge ${answer[0]}`;
+  if (breach.state === 'found' || breach.state === 'safe') breachBadge.title = t('breach_trust');
+  else breachBadge.removeAttribute('title');
+  breachBadge.hidden = false;
 }
 
 // --- NIST SP 800-63B compliance ---
-function updateNistBadge(analysis, breachCount) {
+// «Не соответствует» as soon as a reason is known (the length needs no one's answer);
+// «Соответствует» only after the breach check has answered «not found» — the standard asks for
+// that comparison, so without it there is no tag at all.
+function drawNist() {
   if (!nistBadge) return;
+  const { verdict, reasons } = analysed
+    ? nistVerdict(analysed.password, { breachCount: breach.count, weaknessCodes: analysed.result.weaknessCodes })
+    : { verdict: 'unknown', reasons: [] };
 
-  const reasons = nistReasons(input.value, { breachCount, weaknessCodes: analysis?.weaknessCodes }).map((key) => t(key));
-
-  if (reasons.length === 0) {
+  if (verdict === 'unknown') {
+    nistBadge.hidden = true;
+    nistBadge.textContent = '';
+    nistBadge.title = '';
+    return;
+  }
+  if (verdict === 'pass') {
     nistBadge.textContent = t('nist_compliant');
     nistBadge.className = 'badge badge-nist-ok';
     nistBadge.title = '';
   } else {
     nistBadge.textContent = t('nist_noncompliant');
     nistBadge.className = 'badge badge-nist-fail';
-    nistBadge.title = reasons.join('; ');
+    nistBadge.title = reasons.map((key) => t(key)).join('; ');
   }
   nistBadge.hidden = false;
 }
@@ -350,12 +442,7 @@ function updateNistBadge(analysis, breachCount) {
 // --- Inline color bar under input ---
 function updateInlineBar(password) {
   if (!inlineBar) return;
-  const len = [...password].length;
-  let level = 0;
-  if (len >= 4) level = 1;
-  if (len >= 8) level = 2;
-  if (len >= 12 && /[A-Z]/i.test(password) && /\d/.test(password)) level = 3;
-  if (len >= 16 && /[^A-Za-z0-9]/.test(password)) level = 4;
+  const level = inlineLevel(password);
 
   const widths = ['10%', '25%', '50%', '75%', '100%'];
   inlineBar.style.width = widths[level];
@@ -408,12 +495,12 @@ function resetResults() {
   // No password, no entropy: the guide's Grover exercise stops offering the last one.
   document.dispatchEvent(new CustomEvent('goodpass:analysis', { detail: { entropyBits: null } }));
   if (copyButton) copyButton.hidden = true;
-  if (breachBadge) { breachBadge.hidden = true; breachBadge.textContent = ''; }
-  if (nistBadge) { nistBadge.hidden = true; nistBadge.textContent = ''; }
+  analysed = null;
+  breach = { state: 'ask', count: null };
+  drawBreach();
+  drawNist();
   if (recsContainer) recsContainer.hidden = true;
   if (inlineBar) { inlineBar.style.opacity = '0'; inlineBar.style.width = '10%'; }
-  lastAnalysis = null;
-  lastBreachCount = null;
 }
 
 function showSkeleton() {

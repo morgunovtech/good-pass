@@ -6,6 +6,7 @@ import {
   calculateCharsetSize,
   estimateBruteForceSeconds,
   formatDuration,
+  inlineLevel,
   pluralize,
   GUESS_RATE_PER_SECOND
 } from '../public/lib/passwordAnalyzer.js';
@@ -88,8 +89,11 @@ describe('calculateCharsetSize', () => {
     assert.equal(calculateCharsetSize('abc1'), 36);
   });
 
+  // The printable ASCII signs without the space, which is counted on its own: 95 − 26 − 26 − 10 − 1.
   it('includes symbols correctly', () => {
-    assert.equal(calculateCharsetSize('a!'), 26 + 33);
+    assert.equal(calculateCharsetSize('a!'), 26 + 32);
+    assert.equal(calculateCharsetSize('a !'), 26 + 1 + 32);
+    assert.equal(calculateCharsetSize('aA1 !'), 95, 'every printable ASCII character, once');
   });
 
   it('includes space', () => {
@@ -101,10 +105,20 @@ describe('calculateCharsetSize', () => {
     assert.equal(size, 66);
   });
 
+  // Each case of the Russian alphabet is counted when the password uses it, as with the Latin one.
+  it('counts the two cases of Cyrillic apart: 33 each', () => {
+    assert.equal(calculateCharsetSize('привет'), 33);
+    assert.equal(calculateCharsetSize('ПРИВЕТ'), 33);
+    assert.equal(calculateCharsetSize('ёж'), 33);
+    assert.equal(calculateCharsetSize('Ёж'), 66);
+    assert.equal(calculateCharsetSize('привет1'), 33 + 10);
+    assert.equal(calculateCharsetSize('приветhello'), 33 + 26);
+  });
+
   it('respects unicode and symbol contributions', () => {
     const charset = calculateCharsetSize('Aßç1!');
-    // Upper(26) + digits(10) + symbols(33) + otherUnicode(100)
-    assert.ok(charset >= 10 + 33 + 100);
+    // Upper(26) + digits(10) + symbols(32) + otherUnicode(100)
+    assert.equal(charset, 26 + 10 + 32 + 100);
   });
 
   it('falls back to unique char count for unknown charset', () => {
@@ -276,6 +290,32 @@ describe('weakness detection', () => {
     assert.ok(r.weaknesses.some((w) => w.includes('клавиатурные')));
   });
 
+  // A keyboard walk is guessed like a word: it costs half the bits, in either layout. Without
+  // that, sixteen letters of the top two ЙЦУКЕН rows read as a strong password.
+  it('halves the entropy of a keyboard walk, the ЙЦУКЕН rows included', () => {
+    const walk = analyzePassword('йцукенгшщзхъфыва');
+    const words = analyzePassword('правильнаялошадь'); // The same length and alphabet, no walk.
+    assert.ok(Math.abs(walk.entropyBits - words.entropyBits / 2) < 0.01, `${walk.entropyBits} is half of ${words.entropyBits}`);
+    for (const row of ['йцукенгшщзхъ', 'фывапролджэ', 'ячсмитьбю', 'asdfghjkl', 'zxcvbnm']) {
+      const r = analyzePassword(row);
+      assert.ok(r.weaknessCodes.includes('keyboard'), row);
+      assert.ok(['very_weak', 'weak'].includes(r.score), `${row}: ${r.score}`);
+    }
+  });
+
+  it('«йцукен…» is not excellent, nor strong, however long the walk', () => {
+    for (const password of ['йцукенгшщзхъфыва', 'йцукенгшщзхъфывапролджэ', 'qwertyuiopasdfgh']) {
+      const r = analyzePassword(password);
+      assert.ok(!['excellent', 'strong'].includes(r.score), `${password}: ${r.score}`);
+    }
+  });
+
+  // «qwerty» is in the list of common patterns too: it pays for being one once, not twice.
+  it('does not charge a walk that is also a common pattern twice', () => {
+    const r = analyzePassword('qwertyuiopasdfgh');
+    assert.ok(Math.abs(r.entropyBits - 16 * Math.log2(26) / 2) < 0.01, String(r.entropyBits));
+  });
+
   it('detects date patterns (YYYY)', () => {
     const r = analyzePassword('birthday1990!A');
     assert.ok(r.weaknesses.some((w) => w.includes('Годы рождения')));
@@ -333,5 +373,37 @@ describe('strength detection', () => {
   it('recognises high entropy', () => {
     const r = analyzePassword('X$k9Lm!2qW@7nRtP');
     assert.ok(r.strengths.some((s) => s.includes('энтропия')));
+  });
+});
+
+// --------------- inlineLevel ---------------
+
+// The thin bar under the field, drawn while the visitor types and before the analysis.
+describe('inlineLevel', () => {
+  it('grows with the length: 0, 1 from 4 characters, 2 from 8', () => {
+    assert.equal(inlineLevel(''), 0);
+    assert.equal(inlineLevel('abc'), 0);
+    assert.equal(inlineLevel('abcd'), 1);
+    assert.equal(inlineLevel('abcdefgh'), 2);
+    assert.equal(inlineLevel('abcdefghijklmnop'), 2, 'letters alone stay at 2');
+  });
+
+  it('3 for 12 characters with letters and digits, 4 for 16 with a sign', () => {
+    assert.equal(inlineLevel('abcdefghij12'), 3);
+    assert.equal(inlineLevel('abcdefghijklmn1!'), 4);
+  });
+
+  // The bar used to know Latin letters only: a Russian password of letters and digits stayed at
+  // 2, and one of letters alone reached 4, every letter counted as a sign.
+  it('reads Russian letters as letters', () => {
+    assert.equal(inlineLevel('парольпароль12'), 3);
+    assert.equal(inlineLevel('правильнаялошадь'), 2);
+    assert.equal(inlineLevel('правильнаялошад1'), 3);
+    assert.equal(inlineLevel('правильная-лошадь'), 4);
+  });
+
+  it('counts characters, not UTF-16 units', () => {
+    assert.equal(inlineLevel('🔐🔐'), 0);
+    assert.equal(inlineLevel('🔐🔐🔐🔐'), 1);
   });
 });

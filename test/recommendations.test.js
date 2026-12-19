@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { breachRecommendation, generateRecommendations, MAX_RECOMMENDATIONS, NIST_MIN_LENGTH, nistReasons } from '../public/lib/recommendations.js';
+import { breachRecommendation, generateRecommendations, MAX_RECOMMENDATIONS, NIST_MIN_LENGTH, nistReasons, nistVerdict } from '../public/lib/recommendations.js';
 import { analyzePassword } from '../public/lib/passwordAnalyzer.js';
 import { WORDLISTS } from '../public/wordlists.js';
 
@@ -164,5 +164,40 @@ describe('nistReasons — the NIST SP 800-63B-4 badge', () => {
     assert.deepEqual(nistReasons('aaaaaaaaaaaaaaaa'), ['nist_reason_repeated']);
     assert.deepEqual(nistReasons('correct horse battery', { weaknessCodes: ['common_pattern'] }), ['nist_reason_pattern']);
     assert.deepEqual(nistReasons('short', { breachCount: null, weaknessCodes: undefined }), ['nist_reason_length']);
+  });
+});
+
+// The standard asks to compare the password with the leaked ones. Until that comparison has been
+// made the badge says nothing: «no answer» is not «not breached».
+describe('nistVerdict — «compliant» only after the breach check', () => {
+  const good = 'correct horse battery';
+
+  it('gives no verdict while the breach check has not answered', () => {
+    assert.deepEqual(nistVerdict(good), { verdict: 'unknown', reasons: [] }, 'no answer given');
+    assert.deepEqual(nistVerdict(good, { breachCount: null }), { verdict: 'unknown', reasons: [] }, 'null: not asked, or the service did not answer');
+    assert.deepEqual(nistVerdict(good, { breachCount: undefined, weaknessCodes: [] }), { verdict: 'unknown', reasons: [] });
+  });
+
+  it('never reads null as «not breached»', () => {
+    for (const password of [good, 'пароль-гроза-моря-и-суши', 'x'.repeat(14) + 'y1']) {
+      assert.notEqual(nistVerdict(password, { breachCount: null }).verdict, 'pass', password);
+      assert.notEqual(nistVerdict(password).verdict, 'pass', password);
+    }
+  });
+
+  it('passes once the check has answered «not found»', () => {
+    assert.deepEqual(nistVerdict(good, { breachCount: 0 }), { verdict: 'pass', reasons: [] });
+  });
+
+  it('fails with the breach as the reason when the password was found', () => {
+    assert.deepEqual(nistVerdict(good, { breachCount: 12 }), { verdict: 'fail', reasons: ['nist_reason_breached'] });
+  });
+
+  it('fails at once on what needs no one\'s answer: the length, one repeated character, a common pattern', () => {
+    assert.deepEqual(nistVerdict('Tr0ub4dor&3'), { verdict: 'fail', reasons: ['nist_reason_length'] });
+    assert.deepEqual(nistVerdict('Tr0ub4dor&3', { breachCount: null }), { verdict: 'fail', reasons: ['nist_reason_length'] });
+    assert.deepEqual(nistVerdict('aaaaaaaaaaaaaaaa'), { verdict: 'fail', reasons: ['nist_reason_repeated'] });
+    assert.deepEqual(nistVerdict(good, { weaknessCodes: ['common_pattern'] }), { verdict: 'fail', reasons: ['nist_reason_pattern'] });
+    assert.deepEqual(nistVerdict('short', { breachCount: 0 }), { verdict: 'fail', reasons: ['nist_reason_length'] }, 'a clean breach answer does not lengthen it');
   });
 });

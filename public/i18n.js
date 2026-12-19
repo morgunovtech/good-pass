@@ -1,6 +1,11 @@
 export const LANGS = ['ru', 'en', 'uz'];
 let currentLang = 'ru';
+// The dictionary of the current language, public/locales/<lang>.json; empty until it has come.
 let strings = {};
+// The words the page was served with, by key: what t() answers for a key the dictionary lacks —
+// above all while there is no dictionary at all (the request failed). The markup is a whole page
+// in its language, so a reader keeps reading it; a key is never shown where a word stood.
+let written = {};
 
 /**
  * The interface language is the language of the address, the rule of every
@@ -81,8 +86,11 @@ export async function initI18n() {
   forgetStoredLanguage();
 
   currentLang = languageOfAddress(location.pathname);
+  written = wordsOfPage();
 
-  await loadLocale(currentLang);
+  const loaded = await loadLocale(currentLang);
+  if (loaded) strings = loaded;
+  else retryLater(currentLang);
   applyAll();
 
   // The language menu is the family chrome's (chrome.js opens and closes it).
@@ -94,13 +102,28 @@ export async function initI18n() {
   document.querySelectorAll('#lang-menu [data-lang]').forEach((item) => {
     item.addEventListener('click', async (event) => {
       if (!switchesInPlace(location.pathname)) return;
+      if (item === following) {
+        following = null;
+        return; // The click below: the browser follows the link.
+      }
       event.preventDefault();
       const lang = item.dataset.lang;
       if (!LANGS.includes(lang) || lang === currentLang) return;
+      const ticket = ++switching;
+      const loaded = await loadLocale(lang);
+      if (ticket !== switching) return; // Another language was picked meanwhile.
+      if (!loaded) {
+        // No dictionary, no switch in place: the page of that language is a file with its words
+        // in it, and the menu's item is a link to it. The reader's click is given back to the
+        // link — the browser follows it as it does on any other address.
+        following = item;
+        item.click();
+        return;
+      }
+      strings = loaded;
       currentLang = lang;
       const next = pathForLang(location.pathname, currentLang);
       if (next) history.replaceState(null, '', next + location.search + location.hash);
-      await loadLocale(currentLang);
       applyAll();
       // Modules that render text themselves (analysis, history) redraw.
       document.dispatchEvent(new CustomEvent('langchange', { detail: { lang: currentLang } }));
@@ -108,17 +131,59 @@ export async function initI18n() {
   });
 }
 
+// The newest switch of the language menu: a dictionary that arrives after a later pick is dropped.
+let switching = 0;
+// The menu item whose dictionary did not come: its next click is left to the browser.
+let following = null;
+
+/** The dictionary of a language, or null when it could not be had (no network, an error page). */
 async function loadLocale(lang) {
   try {
     const res = await fetch(`/locales/${lang}.json`);
-    strings = await res.json();
+    if (!res.ok) return null;
+    const loaded = await res.json();
+    return loaded && typeof loaded === 'object' ? loaded : null;
   } catch {
-    strings = {};
+    return null;
   }
 }
 
+// The first dictionary did not come: the page stays as it was served, and the request is made
+// again a few times, further and further apart. Once it answers, the words the scripts write
+// (the analysis, the tags) are drawn again, as after a language switch.
+const RETRY_AFTER_MS = [2000, 6000, 15000];
+
+function retryLater(lang, attempt = 0) {
+  if (attempt >= RETRY_AFTER_MS.length) return;
+  const timer = setTimeout(async () => {
+    if (lang !== currentLang || Object.keys(strings).length) return;
+    const loaded = await loadLocale(lang);
+    if (lang !== currentLang || Object.keys(strings).length) return;
+    if (!loaded) {
+      retryLater(lang, attempt + 1);
+      return;
+    }
+    strings = loaded;
+    applyAll();
+    document.dispatchEvent(new CustomEvent('langchange', { detail: { lang: currentLang } }));
+  }, RETRY_AFTER_MS[attempt]);
+  timer?.unref?.(); // Under node:test a pending retry must not keep the run alive.
+}
+
+/** The words in the markup, by key: the text of [data-i18n], the placeholders and the labels. */
+function wordsOfPage() {
+  const words = {};
+  const keep = (key, value) => {
+    if (key && typeof value === 'string' && value && !(key in words)) words[key] = value;
+  };
+  document.querySelectorAll('[data-i18n]').forEach((el) => keep(el.dataset.i18n, el.textContent));
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => keep(el.dataset.i18nPlaceholder, el.placeholder));
+  document.querySelectorAll('[data-i18n-label]').forEach((el) => keep(el.dataset.i18nLabel, el.getAttribute('aria-label')));
+  return words;
+}
+
 export function t(key, params) {
-  let str = strings[key] ?? key;
+  let str = strings[key] ?? written[key] ?? key;
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       str = str.replace(`{${k}}`, v);
@@ -127,25 +192,35 @@ export function t(key, params) {
   return str;
 }
 
+/** Whether the page has a word for the key: from the dictionary, or from its own markup. */
+export function known(key) {
+  return key in strings || key in written;
+}
+
 function applyAll() {
-  document.querySelectorAll('[data-i18n]').forEach((el) => {
-    const key = el.dataset.i18n;
-    el.textContent = t(key);
-  });
-  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
-    el.placeholder = t(el.dataset.i18nPlaceholder);
-  });
-  document.querySelectorAll('[data-i18n-label]').forEach((el) => {
-    el.setAttribute('aria-label', t(el.dataset.i18nLabel));
-  });
-  applyHrefs(document, t);
+  // Without a dictionary the markup keeps the words it came with: nothing is written over them.
+  if (Object.keys(strings).length) {
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.dataset.i18n;
+      el.textContent = t(key);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      el.placeholder = t(el.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll('[data-i18n-label]').forEach((el) => {
+      el.setAttribute('aria-label', t(el.dataset.i18nLabel));
+    });
+    applyHrefs(document, t);
+  }
 
   // The language button shows the current code, as on s.morgunov.tech; the menu
   // names the languages in their own words and marks the current one.
   const code = currentLang.toUpperCase();
   const codeEl = document.getElementById('lang-code');
   if (codeEl) codeEl.textContent = code;
-  document.getElementById('lang-toggle')?.setAttribute('aria-label', `${code} — ${t('chrome_change_language')}`);
+  if (strings.chrome_change_language) {
+    document.getElementById('lang-toggle')?.setAttribute('aria-label', `${code} — ${t('chrome_change_language')}`);
+  }
   document.querySelectorAll('#lang-menu [data-lang]').forEach((item) => {
     item.setAttribute('aria-checked', String(item.dataset.lang === currentLang));
   });
