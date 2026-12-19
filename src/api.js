@@ -91,9 +91,15 @@ export async function handleBreachCheck(input) {
 export function jsonContentType(header) {
   const [type, ...params] = String(header ?? '').split(';');
   let charset = 'utf-8';
+  // Read by hand, not by a regular expression: the header is the client's, and a pattern with
+  // two optional runs of spaces backtracks on a long one.
   for (const param of params) {
-    const found = /^\s*charset\s*=\s*"?([^"]*)"?\s*$/i.exec(param);
-    if (found) charset = found[1].trim().toLowerCase();
+    const eq = param.indexOf('=');
+    if (eq === -1 || param.slice(0, eq).trim().toLowerCase() !== 'charset') continue;
+    let value = param.slice(eq + 1).trim();
+    if (value.startsWith('"')) value = value.slice(1);
+    if (value.endsWith('"')) value = value.slice(0, -1);
+    charset = value.trim().toLowerCase();
   }
   return { json: type.trim().toLowerCase() === 'application/json', utf8: charset === 'utf-8' };
 }
