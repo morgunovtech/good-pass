@@ -83,14 +83,37 @@ export async function handleBreachCheck(input) {
 }
 
 /**
- * Wrap a handler as a Pages Function (`onRequestPost`). The body is read the
- * way express.json() reads it: JSON content type only, otherwise an empty body.
+ * What the Content-Type of a request says, read the same way by both servers: `json` — the media
+ * type is application/json, whatever its letter case and parameters («Application/JSON;
+ * charset=utf-8» is, «application/json-patch+json» and «text/plain» are not: their body is not
+ * read, as express.json() leaves it); `utf8` — no charset is named, or UTF-8 is.
+ */
+export function jsonContentType(header) {
+  const [type, ...params] = String(header ?? '').split(';');
+  let charset = 'utf-8';
+  for (const param of params) {
+    const found = /^\s*charset\s*=\s*"?([^"]*)"?\s*$/i.exec(param);
+    if (found) charset = found[1].trim().toLowerCase();
+  }
+  return { json: type.trim().toLowerCase() === 'application/json', utf8: charset === 'utf-8' };
+}
+
+// A JSON body in another charset: 415 from both servers. A message for developers, the same in
+// every language, as the one about hashPrefix.
+export const UNSUPPORTED_CHARSET = { status: 415, body: { error: 'Unsupported charset: the body must be UTF-8.' } };
+
+/**
+ * Wrap a handler as a Pages Function (`onRequestPost`). The body is read the way src/server.js
+ * reads it with express.json(): a JSON content type only (otherwise an empty body), UTF-8 only,
+ * and an object or an array only — `null`, a number or a string is malformed JSON there too.
  */
 export function pagesFunction(handler) {
   return async ({ request }) => {
     let input = {};
 
-    if ((request.headers.get('content-type') ?? '').includes('application/json')) {
+    const contentType = jsonContentType(request.headers.get('content-type'));
+    if (contentType.json) {
+      if (!contentType.utf8) return Response.json(UNSUPPORTED_CHARSET.body, { status: UNSUPPORTED_CHARSET.status });
       // The body is unread here, so its "lang" is too: Accept-Language decides.
       const bodyError = (status, key) => Response.json(
         { error: messagesFor(langFromAcceptLanguage(request.headers.get('accept-language'))).errors[key] },
@@ -103,10 +126,14 @@ export function pagesFunction(handler) {
       if (raw.byteLength > BODY_LIMIT_BYTES) {
         return bodyError(413, 'too_large');
       }
-      try {
-        input = JSON.parse(new TextDecoder().decode(raw));
-      } catch {
-        return bodyError(400, 'bad_json');
+      // No body at all is an empty one, as for express.json(); the handler says what is missing.
+      if (raw.byteLength > 0) {
+        try {
+          input = JSON.parse(new TextDecoder().decode(raw));
+        } catch {
+          return bodyError(400, 'bad_json');
+        }
+        if (input === null || typeof input !== 'object') return bodyError(400, 'bad_json');
       }
     }
 

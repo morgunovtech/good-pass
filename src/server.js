@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 
-import { handleAnalyze, handleBreachCheck } from './api.js';
+import { handleAnalyze, handleBreachCheck, jsonContentType, UNSUPPORTED_CHARSET } from './api.js';
 import { langFromAcceptLanguage, messagesFor, resolveLang } from '../public/lib/i18n/index.js';
 import { log } from './log.js';
 
@@ -24,7 +24,17 @@ const port = (() => {
 
 app.disable('x-powered-by');
 app.use(compression());
-app.use(express.json({ limit: '5kb' }));
+// The body is read as pagesFunction() in src/api.js reads it, by the same reading of Content-Type:
+// application/json in any letter case, UTF-8 only (415 otherwise), an object or an array only.
+app.use((req, res, next) => {
+  const contentType = jsonContentType(req.headers['content-type']);
+  if (contentType.json && !contentType.utf8) {
+    res.status(UNSUPPORTED_CHARSET.status).json(UNSUPPORTED_CHARSET.body);
+    return;
+  }
+  next();
+});
+app.use(express.json({ limit: '5kb', type: (req) => jsonContentType(req.headers['content-type']).json }));
 
 // Rate limit for API (express.json() has run, so the body's "lang" is known).
 const apiLimiter = rateLimit({
@@ -41,7 +51,6 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'same-origin');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('Permissions-Policy', 'interest-cohort=()');
   // The owner hides the site from search engines while it is not ready
   // (2026-11-25): the header public/_headers sends on every path in production.
   res.setHeader('X-Robots-Tag', 'noindex');

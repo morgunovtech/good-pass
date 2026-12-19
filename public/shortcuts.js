@@ -1,3 +1,6 @@
+import { closeHistory } from './history.js';
+import { closeTrainer } from './trainer.js';
+
 export function initShortcuts() {
   document.addEventListener('keydown', (e) => {
     const mod = e.ctrlKey || e.metaKey;
@@ -16,8 +19,8 @@ export function initShortcuts() {
 
     // Escape — close modals.
     if (e.key === 'Escape') {
-      document.getElementById('trainer-modal')?.classList.remove('open');
-      document.getElementById('history-sidebar')?.classList.remove('open');
+      closeTrainer();
+      closeHistory();
     }
   });
 }

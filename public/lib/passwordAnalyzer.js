@@ -3,7 +3,7 @@ import { messagesFor } from './i18n/index.js';
 export { pluralize } from './i18n/ru.js';
 
 // The analysis works with codes (score "very_weak", weakness "too_short", …);
-// the texts in the asked language come from src/i18n/ at the very end.
+// the texts in the asked language come from ./i18n/ at the very end.
 
 // Shared regex for special/symbol characters — used in charset, weaknesses, and strengths.
 const SYMBOL_REGEX = /[~!@#$%^&*()\-_=+\[\]{}|;:'",.<>/?`\\]/;
@@ -93,15 +93,18 @@ export function calculateCharsetSize(password) {
   const hasDigits = /\d/.test(password);
   const hasSymbols = SYMBOL_REGEX.test(password);
   const hasSpace = /\s/.test(password);
-  const hasCyrillic = /[а-яёА-ЯЁ]/.test(password);
+  const hasCyrillicLower = /[а-яё]/.test(password);
+  const hasCyrillicUpper = /[А-ЯЁ]/.test(password);
   const hasOtherUnicode = /[^\x00-\x7Fа-яёА-ЯЁ]/.test(password);
 
   if (hasLower) size += 26;
   if (hasUpper) size += 26;
   if (hasDigits) size += 10;
-  if (hasSymbols) size += 33; // printable ASCII punctuation.
+  if (hasSymbols) size += 32; // printable ASCII punctuation; the space is counted below.
   if (hasSpace) size += 1;
-  if (hasCyrillic) size += 66; // 33 lower + 33 upper Cyrillic letters.
+  // Each case by itself, as for Latin: a lowercase-only password is not credited with capitals.
+  if (hasCyrillicLower) size += 33;
+  if (hasCyrillicUpper) size += 33;
   if (hasOtherUnicode) size += 100; // conservative bucket for other Unicode.
 
   if (size === 0) {
@@ -144,15 +147,24 @@ function calculatePenalty(password) {
   // L33t-decoded matches against common patterns.
   const decoded = decodeLeet(password);
   const lower = password.toLowerCase();
+  let known = false;
   for (const pattern of COMMON_PATTERNS) {
     if (lower === pattern || decoded === pattern) {
       penalty *= 0.15;
+      known = true;
       break;
     }
     if (lower.includes(pattern) || decoded.includes(pattern)) {
       penalty *= 0.5;
+      known = true;
       break;
     }
+  }
+
+  // A keyboard walk is guessed like a word: «йцукен» and «asdfg» cost what «qwerty» does. Once —
+  // a walk that is also in the list above («qwerty») has paid already.
+  if (!known && KEYBOARD_PATTERNS.some((walk) => lower.includes(walk))) {
+    penalty *= 0.5;
   }
 
   return Math.max(penalty, 0.05);
@@ -212,6 +224,22 @@ export function formatDuration(seconds, lang) {
   }
 
   return parts.length ? parts.join(m.time.and) : m.time.underSecond;
+}
+
+/**
+ * The level of the bar under the field, 0–4, drawn at once on every keystroke (the analysis
+ * follows a moment later): by length and by what kinds of characters there are. A letter and a
+ * digit are those of any alphabet, so a Russian password counts as a Latin one does.
+ */
+export function inlineLevel(password) {
+  const text = String(password ?? '');
+  const length = [...text].length;
+  let level = 0;
+  if (length >= 4) level = 1;
+  if (length >= 8) level = 2;
+  if (length >= 12 && /\p{L}/u.test(text) && /\p{N}/u.test(text)) level = 3;
+  if (length >= 16 && /[^\p{L}\p{N}]/u.test(text)) level = 4;
+  return level;
 }
 
 function identifyWeaknesses(password, entropyBits) {

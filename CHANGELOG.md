@@ -2,6 +2,19 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.13.0 — 2026-12-19
+
+Nothing about a password leaves the page until the visitor asks, and the page keeps its words when a dictionary does not come.
+
+- **The breach check is a button of its own.** Typing, leaving the field, the generator and an advice put into the field fire no request; the button sends the first five characters of the SHA-1 once, for the password as it stands at the click, and an answer about a password typed over since is dropped. A service that does not answer keeps the button.
+- **The NIST tag says «compliant» only after the breach check has answered «not found».** What needs no one's answer — the length — still fails at once; `null` is never read as «not breached» (`nistVerdict` in `lib/recommendations.js`).
+- **The strength estimate:** the two cases of Cyrillic are counted apart (33 each, as for Latin), punctuation is 32 characters (the space is counted by itself), and a keyboard walk («йцукен», «asdfg») halves the entropy as «qwerty» does, once. The bar under the field reads letters and digits of any alphabet (`inlineLevel`).
+- **A dictionary that does not come** (no network, an error page) leaves the words the page was served with, never a key; the request is made again three times, further apart. A language switch without the dictionary follows the language's link instead.
+- **The history** takes a password on Enter, on leaving the field (not to «Show»), on the breach button and from the generator — never while the visitor types, and one line per password. The history button says whether its panel is open, and the focus goes in and comes back.
+- **The trainer** is a dialog with a name, the page behind it is inert, and closing it leaves nothing of the password in the page.
+- **The cache of breach answers** on the server keeps at most `CACHE_MAX` answers for a day and never keeps an answer HIBP did not give. Both servers read the Content-Type the same way; a body that is not UTF-8 gets 415 in plain words; `_headers` and the Express server send the same security headers (tested).
+- The service worker's cache is `goodpass-v29`; the CI job has read-only permissions.
+
 ## 1.12.2 — 2026-12-15
 
 Corrections before the page is shown outside: the NIST badge agrees with what the page says about NIST, the Uzbek page has no wrong words, and a phone shows the password field and the tabs whole.

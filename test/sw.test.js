@@ -108,6 +108,104 @@ describe('service worker (public/sw.js)', () => {
   });
 });
 
+// What the page loads from its own origin, found the way a browser finds it: the scripts and the
+// style sheets its markup names, every module those import (statically or with import()), and
+// the data the modules fetch by language — a dictionary and a word list each.
+async function loadedByThePage(page) {
+  const root = new URL('../public', import.meta.url);
+  const read = (path) => readFile(new URL(`${root.href}${path}`), 'utf8');
+  const html = await read(page);
+  const own = (address) => address.startsWith('/') && !address.startsWith('//');
+  const loaded = new Set();
+  const modules = [];
+  for (const [tag, src] of html.matchAll(/<script\b[^>]*\ssrc="([^"]+)"[^>]*>/g)) {
+    if (!own(src)) continue;
+    loaded.add(src);
+    if (/\stype="module"/.test(tag)) modules.push(src);
+  }
+  for (const [, href] of html.matchAll(/<link\b[^>]*\srel="(?:stylesheet|manifest)"[^>]*\shref="([^"]+)"/g)) {
+    if (own(href)) loaded.add(href);
+  }
+
+  const imports = /(?:import|export)\s[^'"()]*?\sfrom\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|import\s*['"]([^'"]+)['"]/g;
+  const fetches = new Set();
+  const walked = new Set();
+  async function walk(file) {
+    if (walked.has(file)) return;
+    walked.add(file);
+    loaded.add(file);
+    const source = await read(file);
+    for (const [, a, b, c] of source.matchAll(imports)) {
+      await walk(new URL(a ?? b ?? c, `https://page${file}`).pathname);
+    }
+    for (const [, address] of source.matchAll(/fetch\(\s*[`'"]([^`'"]+)[`'"]/g)) fetches.add(address);
+  }
+  for (const module of modules) await walk(module);
+
+  // fetch(`/locales/${lang}.json`), fetch(`/words/${code}.txt`): one file per language the page
+  // has; a fetch of /api/ is the network's, never the cache's.
+  const languages = (await readdir(new URL(`${root.href}/locales/`))).map((name) => name.replace(/\.json$/, '')).sort();
+  for (const address of fetches) {
+    if (address.startsWith('/api/')) continue;
+    const template = /^(\/[\w/-]*\/)\$\{\w+\}(\.\w+)$/.exec(address);
+    assert.ok(template, `a fetch the test cannot follow: ${address}`);
+    for (const lang of languages) loaded.add(`${template[1]}${lang}${template[2]}`);
+  }
+  return { loaded, languages, fetches };
+}
+
+describe('the worker caches what the page loads (STATIC_ASSETS)', () => {
+  async function precached() {
+    const { handlers, cached } = await loadWorker();
+    let installing;
+    handlers.install({ waitUntil(promise) { installing = promise; } });
+    await installing;
+    // Array.from: the worker's list is an array of the sandbox, not one of this realm.
+    return Array.from(cached[0].requests, (request) => {
+      const url = new URL(request.url);
+      return url.pathname + url.search;
+    });
+  }
+
+  it('the test follows the page: its scripts, its modules and its three fetches', async () => {
+    const { loaded, languages, fetches } = await loadedByThePage('/index.html');
+    assert.deepEqual(languages, ['en', 'ru', 'uz']);
+    assert.deepEqual([...fetches].sort(), ['/api/v1/breach-check', '/locales/${lang}.json', '/words/${code}.txt']);
+    for (const file of ['/app.js', '/i18n.js', '/lib/passwordAnalyzer.js', '/lib/i18n/uz.js', '/styles.css', '/sw-register.js', '/manifest.json', '/words/uz.txt', '/locales/en.json']) {
+      assert.ok(loaded.has(file), file);
+    }
+    assert.ok([...loaded].some((file) => file.startsWith('/ds/v1/chrome.js?v=')));
+  });
+
+  // Both directions. A module the page imports and the list lacks is fetched from the network
+  // by a returning visitor — and is missing offline; a line the page no longer loads is a
+  // request and a copy for nothing, and a typo in it fails the whole install.
+  it('lists the three pages and exactly what a page loads, with the same ?v=', async () => {
+    const pages = ['/', '/en/', '/uz/'];
+    const { loaded } = await loadedByThePage('/index.html');
+    const expected = [...pages, ...loaded].sort();
+    const listed = (await precached()).sort();
+    assert.deepEqual(listed.filter((file) => !expected.includes(file)), [], 'listed, but no page loads it');
+    assert.deepEqual(expected.filter((file) => !listed.includes(file)), [], 'loaded by the page, but not listed');
+    assert.equal(new Set(listed).size, listed.length, 'no line twice');
+  });
+
+  it('the built pages load the same files as the one they are built from', async () => {
+    const { loaded } = await loadedByThePage('/index.html');
+    for (const page of ['/en/index.html', '/uz/index.html']) {
+      assert.deepEqual([...(await loadedByThePage(page)).loaded].sort(), [...loaded].sort(), page);
+    }
+  });
+
+  it('every line is a file of public/', async () => {
+    const files = await publicFiles();
+    for (const listed of await precached()) {
+      const path = listed.split('?')[0];
+      assert.ok(files.includes(path.endsWith('/') ? `${path}index.html` : path), listed);
+    }
+  });
+});
+
 // How Cloudflare Pages picks the rules of public/_headers for a path: a rule
 // line with a splat (*) matches any run of characters, slashes included, and
 // every matching rule applies.

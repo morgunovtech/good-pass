@@ -11,6 +11,8 @@ on:
 jobs:
   test:
     name: test · audit
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     # Dependabot and fork PRs get no secrets: the scan is skipped, not failed.
     env:

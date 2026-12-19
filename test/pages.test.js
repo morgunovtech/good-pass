@@ -67,6 +67,63 @@ describe('Pages Function: POST /api/v1/analyze', () => {
     }
   });
 
+  // What a request says about its body, read the same way by both: the media type exactly and in
+  // any letter case, UTF-8 only, an object or an array only. Each row answered differently in
+  // production and locally until 1.13.0.
+  it('answers like the Express server whatever the body is said to be', async () => {
+    const server = app.listen(0);
+    try {
+      await new Promise((resolve) => server.once('listening', resolve));
+      const { port } = server.address();
+      const good = '{"password":"X$k9Lm!2qW@7nRtP-ZvBc3Fg8Jh"}'; // No recommendations: those are random.
+      const json = 'application/json';
+      const rows = [
+        // [what it shows, Content-Type, body, the status both give]
+        ['the media type in capitals', 'Application/JSON', good, 200],
+        ['the charset in capitals', 'application/json; charset=UTF-8', good, 200],
+        ['a quoted charset', 'application/json;charset="utf-8"', good, 200],
+        ['no body', json, '', 400],
+        ['null', json, 'null', 400],
+        ['a string', json, '"abc"', 400],
+        ['a number', json, '5', 400],
+        ['an array', json, '[1]', 400],
+        ['another type that contains «application/json»', 'application/json-patch+json', good, 400],
+        ['text/plain', 'text/plain', good, 400],
+        ['no Content-Type', undefined, good, 400],
+        ['a charset that is not UTF-8', 'application/json; charset=latin1', good, 415],
+        ['UTF-16', 'application/json; charset=utf-16', good, 415],
+        ['an unsupported charset and a broken body', 'application/json; charset=latin1', '{"password":', 415]
+      ];
+      for (const [handler, path, body] of [[analyze, 'analyze', good], [breachCheck, 'breach-check', '{"hashPrefix":"XYZ"}']]) {
+        for (const [what, type, rowBody, status] of rows) {
+          // The breach check gets its own body where the row sends the good one; XYZ is not a
+          // prefix, so nothing is asked of HIBP and a body that was read answers 400.
+          const sent = rowBody === good ? body : rowBody;
+          const expected = path === 'breach-check' && status === 200 ? 400 : status;
+          // Both languages for one endpoint are enough (the local server lets 60 requests a
+          // minute through to a handler, and this file shares that minute).
+          for (const acceptLanguage of path === 'analyze' ? ['ru-RU,ru;q=0.9', 'en-US,en;q=0.9'] : ['en-US,en;q=0.9']) {
+            const headers = { 'Accept-Language': acceptLanguage, ...(type === undefined ? {} : { 'Content-Type': type }) };
+            // A Blob has no type of its own, so no Content-Type is added to a request without one.
+            const viaExpress = await fetch(`http://localhost:${port}/api/v1/${path}`, { method: 'POST', headers, body: new Blob([sent]) });
+            const viaPages = await handler({ request: new Request(`https://good-pass.morgunov.tech/api/v1/${path}`, { method: 'POST', headers, body: new Blob([sent]) }) });
+            assert.equal(viaExpress.status, expected, `Express, ${path}: ${what}`);
+            assert.equal(viaPages.status, expected, `Pages, ${path}: ${what}`);
+            assert.deepEqual(await viaPages.json(), await viaExpress.json(), `${path}: ${what}`);
+          }
+        }
+      }
+    } finally {
+      server.close();
+    }
+  });
+
+  it('answers 415 in plain words to a body that is not UTF-8', async () => {
+    const res = await post(analyze, '{"password":"abc"}', { 'Content-Type': 'application/json; charset=windows-1251' });
+    assert.equal(res.status, 415);
+    assert.deepEqual(await res.json(), { error: 'Unsupported charset: the body must be UTF-8.' });
+  });
+
   it('answers in English when asked, in Russian by default', async () => {
     const en = await (await post(analyze, { password: 'weekly-check-Storm#2045', lang: 'en' })).json();
     assert.equal(en.scoreLabel, 'Excellent');
@@ -491,6 +548,30 @@ describe('Pages static files', () => {
     assert.equal(pagesCsp, res.headers.get('content-security-policy'));
   });
 
+  // Every security header, not the CSP alone: what the local server sends on a page is what
+  // public/_headers declares for every path — no header in one place only (until 1.13.0 the
+  // local server sent a Permissions-Policy production never had). Strict-Transport-Security is
+  // the one the local server keeps for NODE_ENV=production: plain http://localhost has no use for it.
+  it('_headers and the Express server send the same security headers', async () => {
+    const headers = await readFile(new URL('../public/_headers', import.meta.url), 'utf8');
+    const block = headers.match(/^\/\*\n([\s\S]*?)\n\n/m)[1];
+    const declared = Object.fromEntries(block.split('\n').map((line) => {
+      const at = line.indexOf(':');
+      return [line.slice(0, at).trim().toLowerCase(), line.slice(at + 1).trim()];
+    }));
+    assert.equal(declared['strict-transport-security'], 'max-age=31536000; includeSubDomains');
+    delete declared['strict-transport-security'];
+
+    const security = /policy|^x-(?!powered)|^strict-transport|^cross-origin/;
+    for (const path of ['/', '/en/', '/uz/', '/healthz', '/app.js', '/locales/ru.json']) {
+      const res = await fetch(`${baseUrl}${path}`);
+      const sent = Object.fromEntries([...res.headers].filter(([name]) => security.test(name)));
+      assert.deepEqual(sent, declared, path);
+    }
+    assert.doesNotMatch(headers, /Permissions-Policy/i);
+    assert.doesNotMatch(await readFile(new URL('../src/server.js', import.meta.url), 'utf8'), /Permissions-Policy/i);
+  });
+
   // The owner hides the site from search engines while it is not ready
   // (2026-11-25). The next three tests keep that state until it is lifted on
   // purpose: noindex on every path, no sitemap, search=no in the content signals.
@@ -742,7 +823,7 @@ describe('Pages static files', () => {
       const field = /<input id="password-input"[^>]*>/.exec(html)[0];
       assert.doesNotMatch(field, /\sname=/, page);
     }
-    assert.match(await readFile(new URL('../public/app.js', import.meta.url), 'utf8'), /addEventListener\('submit', \(event\) => event\.preventDefault\(\)\)/);
+    assert.match(await readFile(new URL('../public/app.js', import.meta.url), 'utf8'), /addEventListener\('submit', \(event\) => \{\s*event\.preventDefault\(\);/);
   });
 
   for (const page of ['index.html', '404.html']) {
@@ -755,6 +836,35 @@ describe('Pages static files', () => {
       assert.equal(foot, `<span>morgunov.tech / good pass&nbsp;· 2026&nbsp;· <a class="v4-build" href="https://github.com/morgunovtech/good-pass/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">v${version}</a>&nbsp;· <a href="https://s.morgunov.tech/thanks" data-i18n="footer_thanks" data-i18n-href="footer_thanks_href">Сказать спасибо или сообщить об ошибке</a></span> <span class="v4-foot-privacy" data-i18n="footer_privacy">Пароль целиком не покидает браузер</span>`);
     });
   }
+
+  // A panel moved off the screen with a transform, or faded to nothing, still takes the focus
+  // and is still read aloud. visibility takes it out of both; it flips after the slide on the
+  // way out and at once on the way in, so the motion stays.
+  it('styles.css hides the closed history panel and the closed trainer from the keyboard and the screen reader', async () => {
+    const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+    const rule = (selector) => {
+      const at = css.indexOf(`\n${selector} {`);
+      assert.notEqual(at, -1, selector);
+      return css.slice(at, css.indexOf('}', at));
+    };
+    for (const [closed, open, ms] of [['.history-sidebar', '.history-sidebar.open', 300], ['.modal-overlay', '.modal-overlay.open', 250]]) {
+      assert.match(rule(closed), /visibility: hidden;/, closed);
+      assert.match(rule(closed), new RegExp(`visibility 0s linear ${ms}ms`), `${closed}: hidden once the ${ms} ms are over`);
+      assert.match(rule(open), /visibility: visible;/, open);
+      assert.match(rule(open), /visibility 0s;/, `${open}: visible at once`);
+    }
+  });
+
+  it('the breach check is a button of its own, not the form\'s submit, and nothing else in the slot can be pressed', async () => {
+    for (const page of ['index.html', 'en/index.html', 'uz/index.html']) {
+      const html = await readFile(new URL(`../public/${page}`, import.meta.url), 'utf8');
+      const row = /<div class="badges-row">([\s\S]*?)<\/div>/.exec(html)[1];
+      assert.match(row, /<span id="breach-ask" class="breach-ask" hidden>/, `${page}: nothing shown before a password is typed`);
+      assert.match(row, /<button type="button" class="v4-btn v4-btn--sm btn-action" id="breach-check" data-i18n="breach_check">[^<]+<\/button>/, page);
+      assert.match(row, /<span id="breach-badge" class="badge" role="status" tabindex="-1" hidden><\/span>/, page);
+      assert.equal(row.match(/<button/g).length, 1, page);
+    }
+  });
 
   it('styles.css keeps no chrome of its own', async () => {
     const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
