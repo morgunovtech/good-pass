@@ -1,6 +1,6 @@
 # CLAUDE.md — good-pass
 
-Rules for Claude Code sessions in this repository; `~/CLAUDE.md` rules apply too. What the service does, its API, tests and what it creates outside the repo: `README.md`. History: `CHANGELOG.md`.
+Rules for Claude Code sessions in this repository; `~/CLAUDE.md` rules apply too. What the service does, its API, tests and what it creates outside the repo: `README.md`. Feature detail and word-list licences: `docs/features.md`; how it is built, tested and cached: `docs/development.md` (`docs/` is not served: Pages publishes `public/` only). History: `CHANGELOG.md`.
 
 ## Stack and commands
 
