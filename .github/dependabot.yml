@@ -1,6 +1,7 @@
 # One grouped PR per week with every npm update, monthly PRs for the
-# Actions. CI checks them; every bump, a major included, merges on its own
-# once CI is green (workflows/dependabot-automerge.yml).
+# Actions. CI checks them; patches and minors merge on their own once CI is
+# green, a major comes in a PR of its own and waits for a human
+# (workflows/dependabot-automerge.yml).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -11,6 +12,7 @@ updates:
     groups:
       npm-deps:
         patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
