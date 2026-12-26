@@ -171,6 +171,27 @@ describe('interface strings (public/locales/)', () => {
     }
   });
 
+  // The number is HIBP's: how many times the password occurs in the leaked data, not in how many
+  // breaches. Until 1.13.1 the badge said «Found in 1,234 breaches».
+  it('the breach answer never calls its number a number of breaches', () => {
+    const says = Object.fromEntries(Object.entries(locales).map(([lang, d]) => [lang, d.breach_found.replace('{count}', '1234')]));
+    assert.match(says.ru, /Сколько раз: 1234$/);
+    assert.match(says.en, /Times seen: 1234$/);
+    assert.match(says.uz, /Necha marta: 1234$/);
+    for (const [lang, text] of Object.entries(says)) {
+      assert.doesNotMatch(text, /1234\s+(утеч|breach|ta\s)/i, lang);
+    }
+  });
+
+  it('the FAQ names 2^80 by its size: 24 zeros, a septillion', async () => {
+    assert.equal(Math.floor(Math.log10(2 ** 80)), 24);
+    const pages = { ru: 'index.html', en: 'en/index.html', uz: 'uz/index.html' };
+    for (const [lang, name] of Object.entries({ ru: 'септиллион', en: 'septillion', uz: 'septillion' })) {
+      assert.match(locales[lang].faq_a1, new RegExp(`2\\^80.*${name}.*24`), lang);
+      assert.ok((await publicFile(pages[lang])).includes(locales[lang].faq_a1), pages[lang]);
+    }
+  });
+
   it('the history shows the same score labels as the API', () => {
     for (const [lang, api] of [['ru', ruApi], ['en', enApi], ['uz', uzApi]]) {
       for (const [code, label] of Object.entries(api.score)) {

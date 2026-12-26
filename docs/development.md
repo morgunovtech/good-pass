@@ -34,11 +34,11 @@ The analysis, the advice and the generator are plain modules in `public/lib/` (`
 
 ## Service worker and caching
 
-The service worker caches the static files under one name (`goodpass-v29` in `public/sw.js`, filled from the network with `cache: 'reload'`, not from the browser's HTTP cache); bump it whenever the page, CSS or JS change, or returning visitors keep the old files.
+The service worker caches the static files under one name (`goodpass-v30` in `public/sw.js`, filled from the network with `cache: 'reload'`, not from the browser's HTTP cache); bump it whenever the page, CSS or JS change, or returning visitors keep the old files.
 
 Scripts, the stylesheet, the dictionaries and the word lists go out with `Cache-Control: private, no-cache` (`public/_headers`, since 1.12.1): the browser's HTTP cache keeps them but asks the server before each use. That is what the worker's install and a page without a worker get; a page the worker controls takes the files from the worker's cache without asking anyone, so the cache name still has to move with every release. A plain `max-age=0` is not enough on this domain, because the morgunov.tech zone's Browser Cache TTL raises it to 24 days and leaves only `private` and `no-store` alone.
 
-Past bumps: 1.4.3 bumped it for the `noindex` meta tag in `index.html`, which returning visitors would otherwise not get, 1.5.0 for the family chrome, 1.7.0 for `lang-init.js`, 1.7.1 for the scripts that store no language, 1.8.0 for the English page that became a file, 1.8.1 for the footer link, 1.9.0 for the analysis in the browser and the word lists, 1.10.0 for the Uzbek page, 1.11.0 for the Protection tab, 1.12.0 for the Uzbek word list and the tab addresses, 1.12.1 for the install that skips the HTTP cache, 1.12.2 for the corrections before the page is shown outside, 1.13.0 for the breach check on its own button.
+Past bumps: 1.4.3 bumped it for the `noindex` meta tag in `index.html`, which returning visitors would otherwise not get, 1.5.0 for the family chrome, 1.7.0 for `lang-init.js`, 1.7.1 for the scripts that store no language, 1.8.0 for the English page that became a file, 1.8.1 for the footer link, 1.9.0 for the analysis in the browser and the word lists, 1.10.0 for the Uzbek page, 1.11.0 for the Protection tab, 1.12.0 for the Uzbek word list and the tab addresses, 1.12.1 for the install that skips the HTTP cache, 1.12.2 for the corrections before the page is shown outside, 1.13.0 for the breach check on its own button, 1.13.1 for the words of the breach answer.
 
 ## The layer shared with other morgunov.tech services
 

@@ -2,6 +2,14 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.13.1 — 2026-12-26
+
+Two numbers on the page say what they are, in Russian, English and Uzbek.
+
+- **The breach answer counts occurrences, not breaches.** «Found in 1,234 breaches!» gave the number Have I Been Pwned returns — how many times the password occurs in the leaked data — as a number of breaches. It is «Found in breaches! Times seen: 1,234» now.
+- **2^80 is about a septillion** (1.2 × 10^24), not a quintillion: the answer about entropy in the FAQ was a million times too small.
+- `test/i18n.test.js` checks both: the answer never puts the count before the word «breaches», and the FAQ's number is computed from 2^80. The service worker's cache is `goodpass-v30`.
+
 ## 1.13.0 — 2026-12-19
 
 Nothing about a password leaves the page until the visitor asks, and the page keeps its words when a dictionary does not come.
