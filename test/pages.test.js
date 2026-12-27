@@ -12,6 +12,7 @@ import { onRequest as middleware, technicalHostRedirect } from '../functions/_mi
 import { build, checkFindings, rewrite } from '../scripts/locale-pages.mjs';
 import { bodyRules, pages } from '../scripts/locales.mjs';
 import { clearCache } from '../src/breachCheck.js';
+import { SECURITY_HEADERS, STRICT_TRANSPORT_SECURITY } from '../src/headers.js';
 import { app } from '../src/server.js';
 
 // What Cloudflare Pages serves in production: functions/ for the API and
@@ -454,6 +455,80 @@ describe('The Uzbek page, /uz/: a built file', () => {
   });
 });
 
+// Until 1.13.2 an answer of a Function went out with X-Build alone: Pages applies public/_headers
+// to static files only. In production every request under /api/ passes the middleware; `next` below
+// is what Pages runs after it — the Function, or the static server where there is none.
+describe('The headers of the API: the same in production and locally', () => {
+  const site = 'https://good-pass.morgunov.tech';
+  const json = { 'Content-Type': 'application/json' };
+  const notFound = () => new Response('<!DOCTYPE html>', { status: 404, headers: { 'Content-Type': 'text/html', 'Cache-Control': 'public, max-age=0' } });
+  const notAllowed = () => new Response(null, { status: 405 });
+  const throughPages = (path, init, answer) => {
+    const request = new Request(`${site}${path}`, init);
+    return middleware({ request, next: async () => answer({ request }), env: { CF_PAGES_COMMIT_SHA: '70d262f0000' } });
+  };
+  // The security headers and Cache-Control, without the one that is for https only.
+  const compared = (res) => Object.fromEntries([...res.headers].filter(([name]) => /^(?!ratelimit).*policy|^x-(?!powered|build)|^cache-control/.test(name)));
+  const expected = {
+    ...Object.fromEntries(Object.entries(SECURITY_HEADERS).map(([name, value]) => [name.toLowerCase(), value])),
+    'cache-control': 'no-store'
+  };
+
+  it('every answer carries them: a result, each refusal of a body, a method or a path with no Function', async () => {
+    const server = app.listen(0);
+    try {
+      await new Promise((resolve) => server.once('listening', resolve));
+      const base = `http://localhost:${server.address().port}`;
+      const send = (body, headers = json) => ({ method: 'POST', headers, body });
+      const rows = [
+        // [what it shows, path, request, what answers behind the middleware, status in production, status locally]
+        ['a result', '/api/v1/analyze', send('{"password":"abc"}'), analyze, 200, 200],
+        ['a refusal by the handler', '/api/v1/analyze', send('{"password":5}'), analyze, 400, 400],
+        ['malformed JSON', '/api/v1/analyze', send('{"password":'), analyze, 400, 400],
+        ['a body over 5 kB', '/api/v1/analyze', send(JSON.stringify({ password: 'a'.repeat(6000) })), analyze, 413, 413],
+        ['a charset that is not UTF-8', '/api/v1/analyze', send('{}', { 'Content-Type': 'application/json; charset=latin1' }), analyze, 415, 415],
+        ['the breach check', '/api/v1/breach-check', send('{"hashPrefix":"XYZ"}'), breachCheck, 400, 400],
+        // No Function answers these: the static server of Pages does, and Express has no route.
+        ['a GET', '/api/v1/analyze', {}, notFound, 404, 404],
+        ['another method', '/api/v1/analyze', { method: 'PUT' }, notAllowed, 405, 404],
+        ['/api itself', '/api', {}, notFound, 404, 404]
+      ];
+      for (const [what, path, init, answer, status, localStatus] of rows) {
+        const viaPages = await throughPages(path, init, answer);
+        assert.equal(viaPages.status, status, `Pages: ${what}`);
+        assert.deepEqual(compared(viaPages), expected, `Pages: ${what}`);
+        assert.equal(viaPages.headers.get('strict-transport-security'), STRICT_TRANSPORT_SECURITY, what);
+        assert.equal(viaPages.headers.get('x-build'), '70d262f', what);
+
+        const viaExpress = await fetch(`${base}${path}`, init);
+        assert.equal(viaExpress.status, localStatus, `Express: ${what}`);
+        // Express writes a stricter CSP of its own on the 404 page it builds for a path with no route.
+        const local = localStatus === 404 ? { ...expected, 'content-security-policy': "default-src 'none'" } : expected;
+        assert.deepEqual(compared(viaExpress), local, `Express: ${what}`);
+      }
+    } finally {
+      server.close();
+    }
+  });
+
+  it('the body, the status and the type of an answer pass unchanged', async () => {
+    const init = { method: 'POST', headers: json, body: '{"password":5}' };
+    const res = await throughPages('/api/v1/analyze', init, analyze);
+    const bare = await analyze({ request: new Request(`${site}/api/v1/analyze`, init) });
+    assert.equal(res.status, bare.status);
+    assert.equal(res.headers.get('content-type'), bare.headers.get('content-type'));
+    assert.equal(await res.text(), await bare.text());
+  });
+
+  it('a page keeps what public/_headers gave it', async () => {
+    for (const path of ['/', '/en/', '/apixyz']) {
+      const res = await throughPages(path, {}, () => new Response('page', { headers: { 'Cache-Control': 'public, max-age=0' } }));
+      assert.equal(res.headers.get('cache-control'), 'public, max-age=0', path);
+      assert.equal(res.headers.get('x-robots-tag'), null, path);
+    }
+  });
+});
+
 describe('Pages middleware: the technical host redirects', () => {
   it('sends a page on good-pass.pages.dev to the same path on the site', () => {
     for (const [path, location] of [
@@ -559,7 +634,8 @@ describe('Pages static files', () => {
       const at = line.indexOf(':');
       return [line.slice(0, at).trim().toLowerCase(), line.slice(at + 1).trim()];
     }));
-    assert.equal(declared['strict-transport-security'], 'max-age=31536000; includeSubDomains');
+    const source = Object.fromEntries(Object.entries(SECURITY_HEADERS).map(([name, value]) => [name.toLowerCase(), value]));
+    assert.deepEqual(declared, { ...source, 'strict-transport-security': STRICT_TRANSPORT_SECURITY });
     delete declared['strict-transport-security'];
 
     const security = /policy|^x-(?!powered)|^strict-transport|^cross-origin/;
@@ -569,7 +645,9 @@ describe('Pages static files', () => {
       assert.deepEqual(sent, declared, path);
     }
     assert.doesNotMatch(headers, /Permissions-Policy/i);
-    assert.doesNotMatch(await readFile(new URL('../src/server.js', import.meta.url), 'utf8'), /Permissions-Policy/i);
+    for (const file of ['server.js', 'headers.js']) {
+      assert.doesNotMatch(await readFile(new URL(`../src/${file}`, import.meta.url), 'utf8'), /Permissions-Policy/i, file);
+    }
   });
 
   // The owner hides the site from search engines while it is not ready
@@ -803,7 +881,7 @@ describe('Pages static files', () => {
     assert.match(script, /location\.origin/);
     const headers = await readFile(new URL('../public/_headers', import.meta.url), 'utf8');
     assert.deepEqual([...headers.matchAll(/^\s*Referrer-Policy: (\S+)$/gm)].map((m) => m[1]), ['same-origin']);
-    assert.match(await readFile(new URL('../src/server.js', import.meta.url), 'utf8'), /setHeader\('Referrer-Policy', 'same-origin'\)/);
+    assert.equal(SECURITY_HEADERS['Referrer-Policy'], 'same-origin');
     for (const page of ['index.html', '404.html']) {
       const html = await readFile(new URL(`../public/${page}`, import.meta.url), 'utf8');
       for (const [link] of html.matchAll(/<a class="v4-menu-item v4-lang-link"[^>]*>/g)) assert.doesNotMatch(link, /\srel=/, page);

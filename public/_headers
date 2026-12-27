@@ -1,7 +1,8 @@
 # Cloudflare Pages serves public/ without the Express server, so the security
-# headers src/server.js sets locally have to be declared here too. The CSP must
-# stay identical to the one in src/server.js (test/pages.test.js checks it).
-# These rules cover static files only; /api/* answers come from functions/.
+# headers src/server.js sets locally have to be declared here too. The values
+# must stay identical to src/headers.js (test/pages.test.js checks it).
+# These rules cover static files only: the answers under /api/ get the same
+# headers from functions/_middleware.js, which takes them from src/headers.js.
 #
 # Referrer-Policy is same-origin, not no-referrer: the language of «/» follows
 # the browser unless the reader came from a page of this site, and the family's
@@ -10,11 +11,12 @@
 #
 # X-Robots-Tag: noindex on every path: the owner hides the site from search
 # engines while it is not ready (2026-11-25); it stays up for people who have
-# the link. src/server.js sends the same header locally. To be indexed again,
-# drop that one line here, the robots meta tag in index.html and search=no in
-# robots.txt, bring sitemap.xml back and bump the service worker cache; the
-# /404.html and pages.dev rules below stay either way (Cloudflare joins
-# repeated X-Robots-Tag values with a comma, which this header allows).
+# the link. src/headers.js has the same header for the API and the local
+# server. To be indexed again, drop that one line here and there, the robots
+# meta tag in index.html and search=no in robots.txt, bring sitemap.xml back
+# and bump the service worker cache; the /404.html and pages.dev rules below
+# stay either way (Cloudflare joins repeated X-Robots-Tag values with a comma,
+# which this header allows).
 /*
   Referrer-Policy: same-origin
   X-Content-Type-Options: nosniff
