@@ -95,6 +95,11 @@ app.post('/api/analyze', apiLimiter, (req, res) => {
   res.redirect(307, '/api/v1/analyze');
 });
 
+// No such path: the page Cloudflare Pages serves for it. Express's own 404 would replace the CSP.
+app.use((req, res) => {
+  res.status(404).sendFile(path.join(__dirname, '..', 'public', '404.html'));
+});
+
 // Errors of express.json() answer like pagesFunction() in src/api.js: 413 for
 // a body over 5 kB, 400 for malformed JSON. The body is unread, so its "lang"
 // is too: Accept-Language decides.

@@ -8,7 +8,7 @@ The API answers in production with the headers the local server always sent. The
 
 - **The gap.** Cloudflare Pages applies `public/_headers` to static files only, so what a Function builds — every answer of `/api/v1/analyze` and `/api/v1/breach-check`, errors included — went out with `X-Build` and nothing else: no `X-Robots-Tag: noindex`, no `X-Content-Type-Options`, no `Cache-Control`.
 - **Every answer under `/api/`** now carries `X-Robots-Tag: noindex`, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy`, the CSP, `Strict-Transport-Security` and `Cache-Control: no-store` (`functions/_middleware.js`): an answer, an error, the 405 or the 404 of a path with no Function. The redirect of a `GET` on good-pass.pages.dev is as it was, `noindex` and cached for an hour.
-- **One source:** `src/headers.js` has the values, and the middleware and `src/server.js` both take them from there. The local server sets them before it reads a body, so its 400, 413 and 415 carry them too, and it sends `no-store` on `/api/`.
+- **One source:** `src/headers.js` has the values, and the middleware and `src/server.js` both take them from there. The local server sets them before it reads a body, so its 400, 413 and 415 carry them too, sends `no-store` on `/api/`, and answers a path it does not have with `404.html`, as Pages does: Express's own 404 replaced the CSP.
 - `test/pages.test.js` compares the headers of both servers on nine requests, and `public/_headers` with `src/headers.js`.
 - **CI:** the steps of `visual.yml` moved to `morgunovtech/ci` (v0.6.0), called pinned to a commit; the check is named `shots / shots`.
 - The version is 1.13.2 in `package.json`, `package-lock.json`, `src/log.js` and the footers; the service worker's cache is `goodpass-v31`.

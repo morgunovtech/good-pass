@@ -488,7 +488,7 @@ describe('The headers of the API: the same in production and locally', () => {
         ['a body over 5 kB', '/api/v1/analyze', send(JSON.stringify({ password: 'a'.repeat(6000) })), analyze, 413, 413],
         ['a charset that is not UTF-8', '/api/v1/analyze', send('{}', { 'Content-Type': 'application/json; charset=latin1' }), analyze, 415, 415],
         ['the breach check', '/api/v1/breach-check', send('{"hashPrefix":"XYZ"}'), breachCheck, 400, 400],
-        // No Function answers these: the static server of Pages does, and Express has no route.
+        // No Function answers these: the static server of Pages does, and Express sends its 404 page.
         ['a GET', '/api/v1/analyze', {}, notFound, 404, 404],
         ['another method', '/api/v1/analyze', { method: 'PUT' }, notAllowed, 405, 404],
         ['/api itself', '/api', {}, notFound, 404, 404]
@@ -502,9 +502,7 @@ describe('The headers of the API: the same in production and locally', () => {
 
         const viaExpress = await fetch(`${base}${path}`, init);
         assert.equal(viaExpress.status, localStatus, `Express: ${what}`);
-        // Express writes a stricter CSP of its own on the 404 page it builds for a path with no route.
-        const local = localStatus === 404 ? { ...expected, 'content-security-policy': "default-src 'none'" } : expected;
-        assert.deepEqual(compared(viaExpress), local, `Express: ${what}`);
+        assert.deepEqual(compared(viaExpress), expected, `Express: ${what}`);
       }
     } finally {
       server.close();
