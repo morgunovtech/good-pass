@@ -5,6 +5,7 @@ import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 
 import { handleAnalyze, handleBreachCheck, jsonContentType, UNSUPPORTED_CHARSET } from './api.js';
+import { API_CACHE_CONTROL, SECURITY_HEADERS, STRICT_TRANSPORT_SECURITY } from './headers.js';
 import { langFromAcceptLanguage, messagesFor, resolveLang } from '../public/lib/i18n/index.js';
 import { log } from './log.js';
 
@@ -23,6 +24,20 @@ const port = (() => {
 })();
 
 app.disable('x-powered-by');
+
+// Before anything can answer, the refusals of a body below included.
+app.use((req, res, next) => {
+  res.set(SECURITY_HEADERS);
+  if (process.env.NODE_ENV === 'production') {
+    res.set('Strict-Transport-Security', STRICT_TRANSPORT_SECURITY);
+  }
+  next();
+});
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', API_CACHE_CONTROL);
+  next();
+});
+
 app.use(compression());
 // The body is read as pagesFunction() in src/api.js reads it, by the same reading of Content-Type:
 // application/json in any letter case, UTF-8 only (415 otherwise), an object or an array only.
@@ -43,25 +58,6 @@ const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: (req) => ({ error: messagesFor(resolveLang(req.body?.lang)).errors.rate_limited })
-});
-
-// Security headers.
-app.use((req, res, next) => {
-  // same-origin, as public/_headers: lang-init.js reads the referrer of the site's own pages.
-  res.setHeader('Referrer-Policy', 'same-origin');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
-  // The owner hides the site from search engines while it is not ready
-  // (2026-11-25): the header public/_headers sends on every path in production.
-  res.setHeader('X-Robots-Tag', 'noindex');
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'self'; font-src https://s.morgunov.tech; style-src 'self' https://s.morgunov.tech; img-src 'self' data: blob:; script-src 'self'; connect-src 'self'; worker-src 'self'"
-  );
-  if (process.env.NODE_ENV === 'production') {
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  }
-  next();
 });
 
 // Static files with caching. The three pages are files: / is public/index.html, /en/ and /uz/
@@ -97,6 +93,11 @@ app.post('/api/v1/breach-check', apiLimiter, async (req, res) => {
 // Legacy route redirect.
 app.post('/api/analyze', apiLimiter, (req, res) => {
   res.redirect(307, '/api/v1/analyze');
+});
+
+// No such path: the page Cloudflare Pages serves for it. Express's own 404 would replace the CSP.
+app.use((req, res) => {
+  res.status(404).sendFile(path.join(__dirname, '..', 'public', '404.html'));
 });
 
 // Errors of express.json() answer like pagesFunction() in src/api.js: 413 for
