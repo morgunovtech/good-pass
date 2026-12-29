@@ -41,7 +41,7 @@ Not tested: Safari and a real phone.
 - **API.** The API below is the same analysis for other clients, and there the password does travel to the server. It is used for that one response and is not logged or stored: each call writes one log line with the password's length, entropy, score and language; a rejected request (not a string, empty) or a failure, its reason only.
 - **History** lives only in the page's memory: it is not written to the browser's storage, it is gone when the tab is closed or reloaded, and it can be cleared before that.
 - **What the browser keeps.** One setting in `localStorage`: the chosen theme (`theme-preference`). The language is not stored: `/` opens in the browser's language unless you came to it from a page of this site.
-- **Other servers.** The stylesheets and fonts (the morgunov.tech design system, IBM Plex) load from https://s.morgunov.tech, the author's own site: as any server it sees your IP and browser. The page loads no analytics.
+- **Other servers.** The page loads nothing from another site: the stylesheets and fonts (the morgunov.tech design system, IBM Plex) are its own files since 1.14.0. There is no analytics.
 
 ## API
 

@@ -65,7 +65,7 @@ describe('service worker (public/sw.js)', () => {
 
   it('leaves other origins to the browser', async () => {
     // Its own fetch() to them is blocked by the worker's CSP (connect-src
-    // 'self'), which used to strip the page of the design system's styles.
+    // 'self'), which once stripped the page of the design system's styles.
     const { handlers, fetched } = await loadWorker();
     for (const url of [
       'https://s.morgunov.tech/ds/v1/tokens.css?v=50fa198d',
@@ -248,9 +248,12 @@ describe('a release reaches returning visitors (public/_headers)', () => {
     }
   });
 
-  it('leaves the pages and the probe file to their own rules', async () => {
+  it('leaves the pages, the fonts and the probe file to their own rules', async () => {
     for (const path of ['/', '/en/', '/uz/', '/404.html']) {
       assert.equal((await headersFor(path))['cache-control'], undefined, path);
+    }
+    for (const file of (await publicFiles()).filter((f) => f.endsWith('.woff2'))) {
+      assert.equal((await headersFor(file))['cache-control'], 'public, max-age=31536000, immutable', file);
     }
     assert.equal((await headersFor('/probe-64k.bin'))['cache-control'], 'no-store');
   });

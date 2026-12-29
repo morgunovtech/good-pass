@@ -2,6 +2,16 @@
 
 What changed for the person reading or running the code. Dates are merge dates. 1.2.0 is the first SemVer version: before it the version strings in `package.json` and `src/log.js` were calendar dates that matched no commit, so the two earlier entries are reconstructed from the history. English notes for each version also go to [Releases](https://github.com/morgunovtech/good-pass/releases).
 
+## 1.14.0 — 2026-12-29
+
+Opening the page now contacts no host but its own: the styles and fonts, which loaded from the author's other site, are files of this one. The page looks and works as before.
+
+- **The design system's four stylesheets and the IBM Plex fonts are copies here** (`public/ds/v1/`, `public/fonts/`, pinned in `ds.json`), as the scripts of the bar and the menus already were. They used to load from s.morgunov.tech, so that site's server saw the IP and the browser of everyone who opened the page, and an outage there left the page without its look.
+- **The CSP names no other host** (`src/headers.js`, `public/_headers`): `font-src 'self'; style-src 'self'`.
+- **Offline the styles come from the service worker's cache** (`goodpass-v32`); the fonts come from the browser's own cache, which `public/_headers` now keeps for a year.
+- `test/pages.test.js` checks that no stylesheet and no CSP names another host and that every font is a pinned copy; a font with other bytes must take a new name.
+- README (both languages), `llms.txt` and `docs/` say so. The version is 1.14.0 in `package.json`, `package-lock.json`, `src/log.js` and the footers.
+
 ## 1.13.2 — 2026-12-27
 
 The API answers in production with the headers the local server always sent. The page looks and works as before.

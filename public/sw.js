@@ -1,8 +1,12 @@
-const CACHE_NAME = 'goodpass-v31';
+const CACHE_NAME = 'goodpass-v32';
 const STATIC_ASSETS = [
   '/',
   '/en/',
   '/uz/',
+  '/ds/v1/fonts.css?v=499be680',
+  '/ds/v1/tokens.css?v=50fa198d',
+  '/ds/v1/base.css?v=03b78c6e',
+  '/ds/v1/components.css?v=998bd07f',
   '/styles.css',
   '/app.js',
   '/sw-register.js',
@@ -59,10 +63,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Other origins — the design system's CSS and fonts on s.morgunov.tech — are
-  // left to the browser, which loads them under the page's CSP. The worker's
-  // own CSP (connect-src 'self', from _headers) blocks its fetch() to them, so
-  // answering them here left returning visitors without styles.
+  // Another origin is left to the browser. The page loads nothing from one since
+  // 1.14.0; until then the design system's CSS and fonts came from
+  // s.morgunov.tech, and the worker's own CSP (connect-src 'self', from
+  // _headers) blocked its fetch() to them.
   if (url.origin !== self.location.origin) return;
 
   // Network-first for API calls.
