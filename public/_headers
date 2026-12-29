@@ -51,8 +51,9 @@
   Cache-Control: private, no-cache
 
 # The design system's fonts (IBM Plex, copies pinned in ds.json): a file never changes under its
-# name, so the browser keeps it for a year and has it offline too, where the service worker's
-# cache does not hold it. A font with other bytes takes a new name (test/pages.test.js).
+# name, so the browser keeps it for a year. The service worker's cache does not hold the fonts:
+# offline a text has the faces the browser has already loaded, else the system font. A font with
+# other bytes takes a new name (test/pages.test.js).
 /fonts/*.woff2
   Cache-Control: public, max-age=31536000, immutable
 
