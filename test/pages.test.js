@@ -27,6 +27,24 @@ function post(handler, body, headers = { 'Content-Type': 'application/json' }) {
   return handler({ request });
 }
 
+// The design system's fonts by the hash of their bytes (see «styles and fonts are files of this origin»).
+const FONTS = {
+  'plex-mono-cyr-400.woff2': '9836f315',
+  'plex-mono-cyr-500.woff2': 'caa0275b',
+  'plex-mono-latin-400.woff2': 'bb87500e',
+  'plex-mono-latin-500.woff2': 'd32f0e07',
+  'plex-sans-cyr-400.woff2': 'e24ab12d',
+  'plex-sans-cyr-400-italic.woff2': '1cff7334',
+  'plex-sans-cyr-500.woff2': '36c96e59',
+  'plex-sans-cyr-600.woff2': '76fa1c68',
+  'plex-sans-cyr-600-italic.woff2': 'bd917e66',
+  'plex-sans-latin-400.woff2': '24828974',
+  'plex-sans-latin-400-italic.woff2': '7a4e432a',
+  'plex-sans-latin-500.woff2': '4d42c785',
+  'plex-sans-latin-600.woff2': '90d9c226',
+  'plex-sans-latin-600-italic.woff2': 'e24fdbeb'
+};
+
 describe('Pages Function: POST /api/v1/analyze', () => {
   it('analyzes a valid password', async () => {
     const res = await post(analyze, { password: 'TestPassword123!' });
@@ -791,10 +809,10 @@ describe('Pages static files', () => {
       // A language link is a plain link with its hreflang: no rel, so the page it opens gets the referrer.
       assert.deepEqual([...html.matchAll(/<a class="v4-menu-item v4-lang-link"[^>]*\shref="([^"]+)" hreflang="([a-z]+)"/g)].map((m) => [m[1], m[2]]), [['/', 'ru'], ['/en/', 'en'], ['/uz/', 'uz']]);
       assert.ok(html.indexOf('v4-dropdown v4-lang') < html.indexOf('v4-dropdown v4-theme'), 'language, then theme at the edge');
-      // fonts → tokens → base → components from the design system's origin, pinned by content hash.
+      // fonts → tokens → base → components copies on this origin, pinned by content hash.
       const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)].map((m) => m[1]);
       assert.deepEqual(sheets.map((href) => href.replace(/\?v=[0-9a-f]{8}$/, '')),
-        ['fonts', 'tokens', 'base', 'components'].map((name) => `https://s.morgunov.tech/ds/v1/${name}.css`).concat('/styles.css'));
+        ['fonts', 'tokens', 'base', 'components'].map((name) => `/ds/v1/${name}.css`).concat('/styles.css'));
       // The theme is set before the stylesheets arrive; the chrome's script is this origin's file.
       const themeInit = html.search(/<script src="\/ds\/v1\/theme-init\.js\?v=[0-9a-f]{8}"><\/script>/);
       assert.ok(themeInit > 0);
@@ -802,6 +820,29 @@ describe('Pages static files', () => {
       assert.match(html, /<script src="\/ds\/v1\/chrome\.js\?v=[0-9a-f]{8}" defer><\/script>/);
     });
   }
+
+  // A page loads nothing from another host (1.14.0): the CSP names none, the styles name none, and
+  // every font fonts.css asks for is a copy pinned in ds.json. _headers keeps a font for a year and
+  // its address has no ?v=, so new bytes need a new name: a sync that changes a font under its name
+  // fails here.
+  it('styles and fonts are files of this origin', async () => {
+    const read = (path) => readFile(new URL(`../public${path}`, import.meta.url));
+    const { files, links } = JSON.parse(await readFile(new URL('../ds.json', import.meta.url), 'utf8'));
+    assert.equal(links, undefined, 'ds.json: no file of the layer is loaded from its origin');
+    assert.doesNotMatch(SECURITY_HEADERS['Content-Security-Policy'], /https?:/);
+    const sheets = ['fonts', 'tokens', 'base', 'components'].map((name) => `/ds/v1/${name}.css`);
+    for (const sheet of [...sheets, '/styles.css']) {
+      const css = (await read(sheet)).toString().replace(/\/\*[\s\S]*?\*\//g, '');
+      assert.doesNotMatch(css, /(?:https?:)?\/\/[^\s'")]+/, `${sheet} names no host`);
+    }
+    const fonts = [...(await read('/ds/v1/fonts.css')).toString().matchAll(/url\(\s*['"]?([^'")]+)/g)].map((m) => m[1]);
+    assert.deepEqual([...fonts].sort(), Object.keys(FONTS).map((name) => `/fonts/${name}`).sort());
+    for (const [name, pinned] of Object.entries(FONTS)) {
+      const hash = createHash('sha1').update(await read(`/fonts/${name}`)).digest('hex').slice(0, 8);
+      assert.equal(hash, pinned, `${name}: a font with other bytes takes a new name`);
+      assert.equal(files[`fonts/${name}`], hash, `ds.json pins ${name}`);
+    }
+  });
 
   // The three scripts are the family's files, copies pinned in ds.json (scripts/ds-sync.mjs --check
   // in CI compares the bytes): the address a page loads one from names the hash of the copy, and

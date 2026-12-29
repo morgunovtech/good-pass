@@ -53,7 +53,7 @@ Shows the password from the field for five seconds, then marks each character yo
 ## Shortcuts, offline and themes
 
 - Ctrl/Cmd+G generates a password, Ctrl/Cmd+H shows or hides it, Esc closes the trainer and the history.
-- The page installs as a PWA. Once loaded, the page, the analyzer, the generator with its word lists, the trainer and the themes work offline; the breach check needs the network and says so. The design system's styles and fonts come from s.morgunov.tech and are not in the service worker's cache: offline they come from the browser's own cache.
+- The page installs as a PWA. Once loaded, the page, the analyzer, the generator with its word lists, the trainer and the themes work offline; the breach check needs the network and says so. The design system's styles are in the service worker's cache; the browser keeps each font it has loaded for a year, and offline a face it has not loaded yet gives way to the system font.
 - Light, dark, auto and high-contrast themes.
 
 ## Languages and addresses

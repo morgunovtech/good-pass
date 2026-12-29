@@ -35,7 +35,7 @@ The analysis, the advice and the generator are plain modules in `public/lib/` (`
 
 ## Service worker and caching
 
-The service worker caches the static files under one name (`goodpass-v31` in `public/sw.js`, filled from the network with `cache: 'reload'`, not from the browser's HTTP cache); bump it whenever the page, CSS or JS change, or returning visitors keep the old files.
+The service worker caches the static files under one name (`goodpass-v32` in `public/sw.js`, filled from the network with `cache: 'reload'`, not from the browser's HTTP cache); bump it whenever the page, CSS or JS change, or returning visitors keep the old files.
 
 Scripts, the stylesheet, the dictionaries and the word lists go out with `Cache-Control: private, no-cache` (`public/_headers`, since 1.12.1): the browser's HTTP cache keeps them but asks the server before each use. That is what the worker's install and a page without a worker get; a page the worker controls takes the files from the worker's cache without asking anyone, so the cache name still has to move with every release. A plain `max-age=0` is not enough on this domain, because the morgunov.tech zone's Browser Cache TTL raises it to 24 days and leaves only `private` and `no-store` alone.
 
@@ -43,7 +43,7 @@ Past bumps: 1.4.3 bumped it for the `noindex` meta tag in `index.html`, which re
 
 ## The layer shared with other morgunov.tech services
 
-The bar, the language and theme menus, the buttons and the footer are shared by the morgunov.tech services: the markup is the "Service chrome" section of `ds/v1/USAGE.md` in [about-me-page](https://github.com/morgunovtech/about-me-page), the styles are the design system's `components.css`. `public/index.html` and `public/404.html` link the layer's four stylesheets by content hash (`?v=`); `public/styles.css` keeps to the same guide's type scale and rules.
+The bar, the language and theme menus, the buttons and the footer are shared by the morgunov.tech services: the markup is the "Service chrome" section of `ds/v1/USAGE.md` in [about-me-page](https://github.com/morgunovtech/about-me-page), the styles are the design system's `components.css`. `public/index.html` and `public/404.html` link the layer's four stylesheets, copies in `public/ds/v1/` with their fonts in `public/fonts/`, by content hash (`?v=`); `public/styles.css` keeps to the same guide's type scale and rules.
 
 What the page shares with the family is copied from the author's site and pinned by hash in `ds.json` (since 1.6.0), not written here a second time:
 

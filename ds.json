@@ -2,6 +2,10 @@
   "origin": "https://s.morgunov.tech",
   "root": "public",
   "files": {
+    "ds/v1/fonts.css": "499be680",
+    "ds/v1/tokens.css": "50fa198d",
+    "ds/v1/base.css": "03b78c6e",
+    "ds/v1/components.css": "998bd07f",
     "ds/v1/chrome.js": "95d19695",
     "ds/v1/theme-init.js": "c4e64a6b",
     "ds/v1/lang-init.js": "8094fba9",
@@ -12,7 +16,22 @@
     "kit/v1/edge.js": "51a37059",
     "kit/v1/locale-pages.mjs": "289e087d",
     "kit/v1/shots.mjs": "da0be421",
-    "kit/v1/tilmoch.mjs": "3737d092"
+    "kit/v1/tilmoch.mjs": "3737d092",
+    "fonts/OFL.txt": "cc979ca3",
+    "fonts/plex-mono-cyr-400.woff2": "9836f315",
+    "fonts/plex-mono-cyr-500.woff2": "caa0275b",
+    "fonts/plex-mono-latin-400.woff2": "bb87500e",
+    "fonts/plex-mono-latin-500.woff2": "d32f0e07",
+    "fonts/plex-sans-cyr-400.woff2": "e24ab12d",
+    "fonts/plex-sans-cyr-400-italic.woff2": "1cff7334",
+    "fonts/plex-sans-cyr-500.woff2": "36c96e59",
+    "fonts/plex-sans-cyr-600.woff2": "76fa1c68",
+    "fonts/plex-sans-cyr-600-italic.woff2": "bd917e66",
+    "fonts/plex-sans-latin-400.woff2": "24828974",
+    "fonts/plex-sans-latin-400-italic.woff2": "7a4e432a",
+    "fonts/plex-sans-latin-500.woff2": "4d42c785",
+    "fonts/plex-sans-latin-600.woff2": "90d9c226",
+    "fonts/plex-sans-latin-600-italic.woff2": "e24fdbeb"
   },
   "paths": {
     "ds/v1/USAGE.md": "scripts/ds/USAGE.md",
@@ -23,12 +42,6 @@
     "kit/v1/locale-pages.mjs": "scripts/locale-pages.mjs",
     "kit/v1/shots.mjs": "scripts/shots.mjs",
     "kit/v1/tilmoch.mjs": "scripts/tilmoch.mjs"
-  },
-  "links": {
-    "ds/v1/fonts.css": "499be680",
-    "ds/v1/tokens.css": "50fa198d",
-    "ds/v1/base.css": "03b78c6e",
-    "ds/v1/components.css": "998bd07f"
   },
   "pages": [
     "public/index.html",

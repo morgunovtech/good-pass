@@ -21,7 +21,7 @@ Good Pass explains password strength instead of just colouring a bar: it scores 
 - **Analysis**: done by the page's own script in the browser; the password is never sent. The `/api/v1/analyze` endpoint below runs the same code for other clients; there the password is used for one response and never logged or stored.
 - **History** lives only in the page's memory (nothing is written to the browser's storage; gone on reload) and can be cleared in one click.
 - **In the browser** the page stores one setting (`localStorage`): the chosen theme (`theme-preference`). No language is stored: `/` opens in the browser's language unless the reader came from a page of this site.
-- No accounts. The Content-Security-Policy allows scripts and API calls only to the site itself; the design system's styles and fonts load from https://s.morgunov.tech.
+- No accounts. The Content-Security-Policy allows scripts, styles, fonts and API calls only from the site itself: the page loads nothing from another host.
 
 ## API
 

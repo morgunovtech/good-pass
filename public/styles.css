@@ -1,5 +1,5 @@
 /* === Theme: morgunov.tech design system v1 ===
-   Colours and fonts come from https://s.morgunov.tech/ds/v1/tokens.css
+   Colours and fonts come from /ds/v1/tokens.css, a copy pinned in ds.json
    (light by default, data-theme="dark", data-theme="auto" follows the OS).
    DS rules apply here too (ds/v1/USAGE.md in about-me-page, "Composition
    rules" and "Type, space and button states"): no border-radius, no shadows,

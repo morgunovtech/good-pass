@@ -12,7 +12,7 @@ export const SECURITY_HEADERS = Object.freeze({
   // The owner hides the site from search engines while it is not ready (2026-11-25).
   'X-Robots-Tag': 'noindex',
   'Content-Security-Policy':
-    "default-src 'self'; font-src https://s.morgunov.tech; style-src 'self' https://s.morgunov.tech; img-src 'self' data: blob:; script-src 'self'; connect-src 'self'; worker-src 'self'"
+    "default-src 'self'; font-src 'self'; style-src 'self'; img-src 'self' data: blob:; script-src 'self'; connect-src 'self'; worker-src 'self'"
 });
 
 // Over https only: the local server sends it with NODE_ENV=production, plain http://localhost has
